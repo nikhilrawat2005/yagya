@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { X, ShoppingBag, Trash2, Minus, Plus, Sprout, CheckCircle2 } from 'lucide-react';
 import { useCartStore } from '@/lib/store/cartStore';
 import { siteConfig } from '@/config/site';
+import { isStudioProductPhoto } from '@/lib/assets';
 import { ProductImageWithFallback } from '@/components/ui/ProductImageWithFallback';
 import { MOTION_EASE, MOTION_SPRING } from '@/lib/motion/tokens';
 import { useInteractiveCapabilities } from '@/lib/motion/useInteractiveCapabilities';
@@ -204,7 +205,7 @@ export function CartDrawer() {
                             fill
                             sizes="80px"
                             className={
-                              item.product.images[0]?.src?.includes('/assets/products/')
+                              isStudioProductPhoto(item.product.images[0]?.src)
                                 ? 'object-cover transition-transform duration-300 group-hover:scale-105'
                                 : 'object-contain p-1.5 transition-transform duration-300 group-hover:scale-105'
                             }

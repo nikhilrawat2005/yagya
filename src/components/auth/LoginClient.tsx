@@ -39,7 +39,7 @@ import {
   saveUserProfile,
   splitFullName,
   type UserProfile,
-} from '@/lib/firebase/users';
+} from '@/lib/supabase/users';
 import { isAdminEmail } from '@/lib/auth/roles';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { PageBackgroundSet } from '@/components/editorial/PageBackgroundSet';

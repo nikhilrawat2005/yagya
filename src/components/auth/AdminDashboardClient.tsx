@@ -26,14 +26,14 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { getAdminEmails } from '@/lib/auth/roles';
-import { getAllUserProfiles, type UserProfile } from '@/lib/firebase/users';
+import { getAllUserProfiles, type UserProfile } from '@/lib/supabase/users';
 import {
   fetchLiveCatalog,
   getAllOrders,
   seedBaselineCatalog,
   updateVariantStock,
   type StoredOrder,
-} from '@/lib/firebase/catalog';
+} from '@/lib/supabase/catalog';
 import type { Product } from '@/data/products';
 import type { Category, CategorySlug } from '@/lib/data/categories';
 import { siteConfig } from '@/config/site';
@@ -93,6 +93,8 @@ export function AdminDashboardClient({
   const [savingVariantKey, setSavingVariantKey] = useState<string | null>(null);
   const [catalogMessage, setCatalogMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [seedingCatalog, setSeedingCatalog] = useState(false);
+  const [migratingFirestore, setMigratingFirestore] = useState(false);
+  const [migrationMessage, setMigrationMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [showProductModal, setShowProductModal] = useState(false);
 
@@ -128,7 +130,7 @@ export function AdminDashboardClient({
         error:
           err instanceof Error
             ? err.message
-            : 'Unable to load users. Check Firestore rules for admin access.',
+            : 'Unable to load users from Supabase.',
       });
     }
   }, []);
@@ -150,7 +152,7 @@ export function AdminDashboardClient({
         error:
           err instanceof Error
             ? err.message
-            : 'Unable to load orders. Check Firestore rules.',
+            : 'Unable to load orders from Supabase.',
       });
     }
   }, []);
@@ -177,7 +179,7 @@ export function AdminDashboardClient({
             error:
               err instanceof Error
                 ? err.message
-                : 'Unable to load users. Check Firestore rules for admin access.',
+                : 'Unable to load users from Supabase.',
           });
         }
       });
@@ -194,7 +196,7 @@ export function AdminDashboardClient({
             error:
               err instanceof Error
                 ? err.message
-                : 'Unable to load orders. Check Firestore rules.',
+                : 'Unable to load orders from Supabase.',
           });
         }
       });
@@ -339,16 +341,77 @@ export function AdminDashboardClient({
         type: 'success',
         text:
           count > 0
-            ? `Synced ${count} baseline harvests to Firestore.`
-            : 'All baseline harvests are already synced in Firestore.',
+            ? `Synced ${count} baseline harvests to Supabase.`
+            : 'All baseline harvests are already synced in Supabase.',
       });
     } catch (err) {
       setCatalogMessage({
         type: 'error',
-        text: err instanceof Error ? err.message : 'Unable to sync catalog to Firestore.',
+        text: err instanceof Error ? err.message : 'Unable to sync catalog to Supabase.',
       });
     } finally {
       setSeedingCatalog(false);
+    }
+  };
+
+  const handleMigrateFromFirestore = async () => {
+    if (!user) return;
+    setMigratingFirestore(true);
+    setMigrationMessage(null);
+    try {
+      const [legacyCatalog, legacyUsers] = await Promise.all([
+        import('@/lib/firebase/catalog'),
+        import('@/lib/firebase/users'),
+      ]);
+
+      const [productsRes, ordersRes, usersRes] = await Promise.allSettled([
+        legacyCatalog.fetchLiveCatalog(),
+        legacyCatalog.getAllOrders(),
+        legacyUsers.getAllUserProfiles(),
+      ]);
+
+      const productsPayload = productsRes.status === 'fulfilled' ? productsRes.value : [];
+      const ordersPayload = ordersRes.status === 'fulfilled' ? ordersRes.value : [];
+      const usersPayload = usersRes.status === 'fulfilled' ? usersRes.value : [];
+
+      const idToken = await user.getIdToken();
+      const res = await fetch('/api/admin/migrate-firestore', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          products: productsPayload,
+          orders: ordersPayload,
+          users: usersPayload,
+        }),
+      });
+
+      const data = (await res.json()) as {
+        ok?: boolean;
+        productsCount?: number;
+        ordersCount?: number;
+        usersCount?: number;
+        message?: string;
+      };
+
+      if (!res.ok || !data.ok) {
+        throw new Error(data.message || 'Unable to migrate Firestore data to Supabase.');
+      }
+
+      await Promise.all([refreshCatalog(), fetchUsers(), fetchOrders()]);
+      setMigrationMessage({
+        type: 'success',
+        text: `Transferred ${data.productsCount ?? 0} products, ${data.ordersCount ?? 0} orders, and ${data.usersCount ?? 0} users to Supabase.`,
+      });
+    } catch (err) {
+      setMigrationMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to migrate Firestore data to Supabase.',
+      });
+    } finally {
+      setMigratingFirestore(false);
     }
   };
 
@@ -544,16 +607,47 @@ export function AdminDashboardClient({
                   <div className="lg:col-span-9 space-y-5">
                     {activePanel === 'dashboard' && (
                       <>
-                        <OatSheet tone="subtle" interactive={false} className="p-5 sm:p-6">
-                          <span className="font-ui-label text-[10px] text-peach block mb-1">
-                            Overview
-                          </span>
-                          <h1 className="font-display text-3xl sm:text-4xl text-oat font-medium leading-none mb-2">
-                            Store &amp; Client Dashboard
-                          </h1>
-                          <p className="text-xs sm:text-sm text-sand">
-                            Live snapshot of signed-up clients, placed orders, and real-time pack inventory.
-                          </p>
+                        <OatSheet tone="subtle" interactive={false} className="p-5 sm:p-6 space-y-4">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                              <span className="font-ui-label text-[10px] text-peach block mb-1">
+                                Overview · Supabase Postgres + Storage
+                              </span>
+                              <h1 className="font-display text-3xl sm:text-4xl text-oat font-medium leading-none mb-2">
+                                Store &amp; Client Dashboard
+                              </h1>
+                              <p className="text-xs sm:text-sm text-sand">
+                                Live snapshot of signed-up clients, placed orders, and real-time pack inventory.
+                              </p>
+                            </div>
+                            <GlowButton
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              onClick={handleMigrateFromFirestore}
+                              disabled={migratingFirestore}
+                            >
+                              <Database className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>
+                                {migratingFirestore
+                                  ? 'Transferring…'
+                                  : 'Transfer Firestore -> Supabase'}
+                              </span>
+                            </GlowButton>
+                          </div>
+
+                          {migrationMessage && (
+                            <div
+                              role={migrationMessage.type === 'error' ? 'alert' : 'status'}
+                              className={`p-3 rounded-[6px] border text-xs ${
+                                migrationMessage.type === 'success'
+                                  ? 'border-sage/50 bg-[#252905]/80 text-oat'
+                                  : 'border-flame/60 bg-flame/20 text-oat'
+                              }`}
+                            >
+                              {migrationMessage.text}
+                            </div>
+                          )}
                         </OatSheet>
 
                         {/* KPI Cards */}
@@ -741,7 +835,7 @@ export function AdminDashboardClient({
                           <div className="p-4 rounded-[6px] border border-flame/50 bg-flame/15 text-xs text-oat flex items-start gap-2.5">
                             <AlertCircle className="w-4 h-4 text-peach shrink-0 mt-0.5" aria-hidden="true" />
                             <div>
-                              <p className="font-semibold text-peach">Firestore Read Notice</p>
+                              <p className="font-semibold text-peach">Supabase Read Notice</p>
                               <p className="text-sand mt-0.5">{usersError}</p>
                             </div>
                           </div>

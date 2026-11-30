@@ -1,15 +1,23 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Plus, Trash2, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ImagePlus, Loader2, Plus, Trash2, Upload, X } from 'lucide-react';
 import type { Category, CategorySlug } from '@/lib/data/categories';
 import type { NutritionFact, Product, ProductVariant } from '@/data/products';
 import { ASSETS } from '@/lib/assets';
 import { siteConfig } from '@/config/site';
-import { upsertCatalogProduct } from '@/lib/firebase/catalog';
+import { upsertCatalogProduct } from '@/lib/supabase/catalog';
+import { useAuth } from '@/components/auth/AuthProvider';
+import { isSupabaseStorageUrl } from '@/lib/supabase/config';
+import {
+  deleteProductImage,
+  fetchStorageStatus,
+  uploadProductImage,
+} from '@/lib/supabase/storage';
 import { OatSheet } from '@/components/editorial/OatSheet';
 import { GlowInput, GlowTextarea } from '@/components/ui/GlowInput';
 import { GlowButton } from '@/components/ui/GlowButton';
+import { ProductImageWithFallback } from '@/components/ui/ProductImageWithFallback';
 
 interface AdminAddProductModalProps {
   categories: Category[];
@@ -110,8 +118,98 @@ export function AdminAddProductModal({
   const [nutritionRows, setNutritionRows] = useState<NutritionFact[]>(
     initialProduct?.nutritionFacts ?? []
   );
+  const { user } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [storageStatus, setStorageStatus] = useState<{
+    checked: boolean;
+    configured: boolean;
+    bucket: string;
+  }>({ checked: false, configured: false, bucket: 'yagya-media' });
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [imageUploadMessage, setImageUploadMessage] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchStorageStatus()
+      .then((res) => {
+        if (active) {
+          setStorageStatus({ checked: true, configured: res.configured, bucket: res.bucket });
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setStorageStatus({ checked: true, configured: false, bucket: 'yagya-media' });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleImageFileUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setImageUploadMessage(null);
+
+    if (!user) {
+      setImageUploadMessage({
+        type: 'error',
+        text: 'Please sign in as an admin before uploading images.',
+      });
+      return;
+    }
+
+    setUploadingImage(true);
+    try {
+      const idToken = await user.getIdToken();
+      const targetSlug = slugify(slug || name || 'harvest');
+      const uploaded = await uploadProductImage(file, idToken, targetSlug);
+      setImageSrc(uploaded.publicUrl);
+      if (!imageAlt.trim() && name.trim()) {
+        setImageAlt(name.trim());
+      }
+      setImageUploadMessage({
+        type: 'success',
+        text: `Uploaded to Supabase bucket "${uploaded.bucket}" (${uploaded.path}).`,
+      });
+    } catch (err) {
+      setImageUploadMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to upload image.',
+      });
+    } finally {
+      setUploadingImage(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleRemoveSupabaseImage = async () => {
+    if (!user || !isSupabaseStorageUrl(imageSrc)) return;
+    setImageUploadMessage(null);
+    setUploadingImage(true);
+    try {
+      const idToken = await user.getIdToken();
+      await deleteProductImage(imageSrc, idToken);
+      setImageSrc('');
+      setImageUploadMessage({
+        type: 'success',
+        text: 'Removed uploaded image from Supabase Storage.',
+      });
+    } catch (err) {
+      setImageUploadMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to remove image.',
+      });
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   const handleNameChange = (val: string) => {
     setName(val);
@@ -247,7 +345,7 @@ export function AdminAddProductModal({
       const saved = await upsertCatalogProduct(product);
       onSaved(saved, isEdit);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save product to Firestore.');
+      setError(err instanceof Error ? err.message : 'Unable to save product to Supabase.');
     } finally {
       setSaving(false);
     }
@@ -361,20 +459,113 @@ export function AdminAddProductModal({
               placeholder="Honest taste, texture, and culinary uses…"
             />
 
-            {/* Image Picker */}
+            {/* Image Picker & Supabase Storage Upload */}
             <div className="p-3.5 rounded-[6px] bg-oat/[0.06] border border-white/15 space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ImagePlus className="w-4 h-4 text-peach" aria-hidden="true" />
+                  <span className="font-ui-label text-[10px] text-peach">
+                    Product Photo (Supabase Storage)
+                  </span>
+                </div>
+                {storageStatus.checked && (
+                  <span
+                    className={`font-ui-label text-[9px] px-2 py-0.5 rounded-[4px] border ${
+                      storageStatus.configured
+                        ? 'bg-[#252905]/80 text-sage border-sage/40'
+                        : 'bg-flame/15 text-peach border-flame/40'
+                    }`}
+                  >
+                    {storageStatus.configured
+                      ? `Bucket Ready: ${storageStatus.bucket}`
+                      : 'Supabase Keys Pending (.env.local)'}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+                <div className="relative w-20 h-24 rounded-[6px] overflow-hidden border border-white/20 bg-[#141C2B] shrink-0">
+                  <ProductImageWithFallback
+                    key={imageSrc || 'empty'}
+                    src={imageSrc}
+                    alt={imageAlt || name || 'Product preview'}
+                    fill
+                    sizes="80px"
+                    className="object-cover"
+                  />
+                </div>
+
+                <div className="flex-1 space-y-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/webp,image/jpeg,image/png,image/avif"
+                    aria-label="Upload product image to Supabase Storage"
+                    className="sr-only"
+                    onChange={(e) => handleImageFileUpload(e.target.files?.[0])}
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={uploadingImage || !storageStatus.configured}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[6px] bg-flame text-navy font-semibold text-xs hover:bg-peach transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      {uploadingImage ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      <span>{uploadingImage ? 'Uploading…' : 'Upload Photo to Supabase'}</span>
+                    </button>
+
+                    {isSupabaseStorageUrl(imageSrc) && (
+                      <button
+                        type="button"
+                        disabled={uploadingImage}
+                        onClick={handleRemoveSupabaseImage}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[6px] border border-white/20 bg-oat/10 text-sand hover:text-peach hover:border-peach/45 text-xs transition-colors disabled:opacity-50 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Remove Uploaded</span>
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-sand">
+                    Supports WebP, JPG, PNG, or AVIF up to 5 MB. Stored in Supabase bucket{' '}
+                    <code className="text-oat">{storageStatus.bucket}</code>.
+                  </p>
+                </div>
+              </div>
+
+              {imageUploadMessage && (
+                <div
+                  role={imageUploadMessage.type === 'error' ? 'alert' : 'status'}
+                  className={`p-2.5 rounded-[6px] border text-[11px] ${
+                    imageUploadMessage.type === 'success'
+                      ? 'border-sage/50 bg-[#252905]/80 text-oat'
+                      : 'border-flame/60 bg-flame/20 text-oat'
+                  }`}
+                >
+                  {imageUploadMessage.text}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
                   <label htmlFor="preset-img" className="block font-ui-label text-[10px] text-apricot/95 mb-1.5">
-                    Pick Studio Image Preset
+                    Or Pick Studio Image Preset
                   </label>
                   <select
                     id="preset-img"
                     value={PRESET_PRODUCT_IMAGES.some((p) => p.src === imageSrc) ? imageSrc : ''}
-                    onChange={(e) => setImageSrc(e.target.value)}
+                    onChange={(e) => {
+                      setImageUploadMessage(null);
+                      setImageSrc(e.target.value);
+                    }}
                     className="w-full rounded-[6px] border border-white/30 bg-[#141C2B]/80 px-3 py-2.5 text-xs text-oat cursor-pointer"
                   >
-                    <option value="">No image / custom URL below…</option>
+                    <option value="">No preset / custom URL below…</option>
                     {PRESET_PRODUCT_IMAGES.map((img) => (
                       <option key={img.src} value={img.src}>
                         {img.label}
@@ -384,10 +575,10 @@ export function AdminAddProductModal({
                 </div>
                 <GlowInput
                   name="imageSrc"
-                  label="Or Image Path / URL"
+                  label="Image Path / Supabase Public URL"
                   value={imageSrc}
                   onChange={(e) => setImageSrc(e.target.value)}
-                  placeholder="/assets/products/..."
+                  placeholder="https://<project>.supabase.co/storage/v1/object/public/..."
                 />
               </div>
               <GlowInput
@@ -634,7 +825,7 @@ export function AdminAddProductModal({
               <GlowButton type="button" variant="secondary" size="sm" onClick={onClose}>
                 Cancel
               </GlowButton>
-              <GlowButton type="submit" variant="cta" size="sm" disabled={saving}>
+              <GlowButton type="submit" variant="cta" size="sm" disabled={saving || uploadingImage}>
                 {saving
                   ? isEdit
                     ? 'Saving Changes…'

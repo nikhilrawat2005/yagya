@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Check, ShoppingBag, Star, Minus, Plus } from 'lucide-react';
 import type { Product, ProductVariant } from '@/data/products';
 import { siteConfig } from '@/config/site';
+import { isStudioProductPhoto } from '@/lib/assets';
 import { useCartStore } from '@/lib/store/cartStore';
 import { ProductImageWithFallback } from '@/components/ui/ProductImageWithFallback';
 import { checkPincodeDelivery } from '@/lib/services/productService';
@@ -68,7 +69,7 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
     return tabs;
   }, [nutritionRows.length, product.ingredients, product.allergenAdvice, product.howToUse, product.storage]);
 
-  const isStudioPhoto = Boolean(product.images[0]?.src?.includes('/assets/products/'));
+  const isStudioPhoto = isStudioProductPhoto(product.images[0]?.src);
 
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant>(product.variants[0]);
   const [quantity, setQuantity] = useState(1);

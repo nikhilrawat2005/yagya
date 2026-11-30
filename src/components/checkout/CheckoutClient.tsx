@@ -8,6 +8,7 @@ import { useCartStore } from '@/lib/store/cartStore';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { createOrder } from '@/lib/services/productService';
 import { siteConfig } from '@/config/site';
+import { isStudioProductPhoto } from '@/lib/assets';
 import { INDIAN_STATES_AND_UTS, validateCheckoutForm } from '@/lib/validation/forms';
 import { ProductImageWithFallback } from '@/components/ui/ProductImageWithFallback';
 import { GlowButton } from '@/components/ui/GlowButton';
@@ -419,7 +420,7 @@ export function CheckoutClient() {
                         fill
                         sizes="48px"
                         className={
-                          i.product.images[0]?.src?.includes('/assets/products/')
+                          isStudioProductPhoto(i.product.images[0]?.src)
                             ? 'object-cover'
                             : 'object-contain p-1'
                         }

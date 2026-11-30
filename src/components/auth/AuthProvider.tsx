@@ -14,7 +14,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { getFirebaseAuth, isFirebaseConfigured } from '@/lib/firebase/config';
-import { getUserProfile, type UserProfile } from '@/lib/firebase/users';
+import { getUserProfile, type UserProfile } from '@/lib/supabase/users';
 import { isAdminEmail } from '@/lib/auth/roles';
 
 interface AuthContextValue {
@@ -48,10 +48,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     try {
-      const p = await getUserProfile(firebaseUser.uid);
+      const idToken = await firebaseUser.getIdToken();
+      const p = await getUserProfile(firebaseUser.uid, idToken);
       setProfile(p);
     } catch {
-      // Gracefully keep auth session even if Firestore rules/DB aren't initialized yet
+      // Gracefully keep auth session even if Supabase DB schema is not initialized yet
       setProfile(null);
     }
   }, []);

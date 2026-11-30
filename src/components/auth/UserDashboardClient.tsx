@@ -27,7 +27,7 @@ import {
 } from 'firebase/auth';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { createGoogleProvider, getFirebaseAuth } from '@/lib/firebase/config';
-import { saveUserProfile, splitFullName, type UserProfile } from '@/lib/firebase/users';
+import { saveUserProfile, splitFullName, type UserProfile } from '@/lib/supabase/users';
 import { useCartStore } from '@/lib/store/cartStore';
 import { siteConfig } from '@/config/site';
 import { PageBackgroundSet } from '@/components/editorial/PageBackgroundSet';

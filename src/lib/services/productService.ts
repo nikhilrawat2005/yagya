@@ -7,8 +7,8 @@ import { INDIAN_PINCODE_REGEX } from '@/lib/validation/forms';
 import {
   fetchLiveCatalog,
   recordOrderAndSubtractStock,
-} from '@/lib/firebase/catalog';
-import { isFirebaseConfigured } from '@/lib/firebase/config';
+} from '@/lib/supabase/catalog';
+import { isSupabaseConfigured } from '@/lib/supabase/config';
 
 export interface OrderInput {
   userId?: string | null;
@@ -102,7 +102,7 @@ export async function createOrder(input: OrderInput): Promise<OrderResult> {
   const trackingNumber = `EXP-IN-${randomSuffix}`;
   const timestamp = new Date().toISOString();
 
-  if (isFirebaseConfigured && input.items.length > 0) {
+  if (isSupabaseConfigured && input.items.length > 0) {
     await recordOrderAndSubtractStock({
       orderId,
       trackingNumber,

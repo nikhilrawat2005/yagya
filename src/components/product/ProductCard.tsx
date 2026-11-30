@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Check, Plus, Star } from 'lucide-react';
 import type { Product } from '@/data/products';
 import { siteConfig } from '@/config/site';
+import { isStudioProductPhoto } from '@/lib/assets';
 import { useCartStore } from '@/lib/store/cartStore';
 import { ProductImageWithFallback } from '@/components/ui/ProductImageWithFallback';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
@@ -66,7 +67,7 @@ export function ProductCard({ product }: { product: Product }) {
               fill
               sizes="(max-width: 640px) 46vw, (max-width: 1024px) 45vw, 24vw"
               className={
-                primaryImage?.src?.includes('/assets/products/')
+                isStudioProductPhoto(primaryImage?.src)
                   ? 'object-cover transition-transform duration-500 ease-[var(--ease-smooth)] group-hover:scale-105'
                   : 'object-contain p-5 transition-transform duration-500 ease-[var(--ease-smooth)] group-hover:scale-105'
               }

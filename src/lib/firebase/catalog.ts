@@ -124,9 +124,10 @@ function mergeCatalog(remoteProducts: Product[]): Product[] {
     if (remote && remote.id) {
       const base = map.get(remote.id);
       if (base) {
-        // Keep compliant baseline copy/nutrition while allowing stock overrides
+        // Keep compliant baseline copy/nutrition while allowing stock and image overrides
         map.set(remote.id, {
           ...base,
+          images: Array.isArray(remote.images) && remote.images.length > 0 ? remote.images : base.images,
           variants: base.variants.map((bv) => {
             const rv = remote.variants.find((v) => v.id === bv.id);
             return rv ? { ...bv, stock: rv.stock } : bv;
