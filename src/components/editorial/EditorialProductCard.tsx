@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
+import { PerspectiveCard3D } from '@/components/3d/PerspectiveCard3D';
 import { ProductImageWithFallback } from '@/components/ui/ProductImageWithFallback';
 import { siteConfig } from '@/config/site';
 import type { Product } from '@/data/products';
@@ -25,9 +25,12 @@ export function EditorialProductCard({
 
   return (
     <div className={`relative group ${className}`}>
-      <SpotlightCard
-        spotlightColor={size === 'featured' ? 'rgba(223, 127, 37, 0.16)' : 'rgba(246, 239, 226, 0.10)'}
-        className="relative z-10 overflow-hidden p-4 sm:p-5 bg-[#141C2B]/55 transition-transform duration-300 ease-[var(--ease-smooth)] [@media(hover:hover)]:group-hover:-translate-y-1.5"
+      <PerspectiveCard3D
+        as="article"
+        maxTilt={6}
+        elevateZ={16}
+        sheenColor={size === 'featured' ? 'rgba(223, 127, 37, 0.18)' : 'rgba(246, 239, 226, 0.12)'}
+        className="relative z-10 overflow-hidden p-4 sm:p-5 bg-[#141C2B]/65"
       >
         <Link
           href={`/product/${product.slug}`}
@@ -75,7 +78,7 @@ export function EditorialProductCard({
             </div>
           </div>
         </Link>
-      </SpotlightCard>
+      </PerspectiveCard3D>
     </div>
   );
 }

@@ -11,7 +11,7 @@ import { useCartStore } from '@/lib/store/cartStore';
 import { ProductImageWithFallback } from '@/components/ui/ProductImageWithFallback';
 import { checkPincodeDelivery } from '@/lib/services/productService';
 import { ProductCard } from '@/components/product/ProductCard';
-import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
+import { PerspectiveCard3D } from '@/components/3d/PerspectiveCard3D';
 import { GlowButton } from '@/components/ui/GlowButton';
 import { GlowInput } from '@/components/ui/GlowInput';
 import { AnimatedTabs, AnimatedTabPanel } from '@/components/ui/AnimatedTabs';
@@ -126,9 +126,11 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           {/* Left: Product Frame */}
           <FadeInSection direction="right" className="lg:col-span-6">
-            <SpotlightCard
-              spotlightColor="rgba(223, 127, 37, 0.14)"
-              className={`group bg-[#141C2B]/55 overflow-hidden ${
+            <PerspectiveCard3D
+              maxTilt={5}
+              elevateZ={20}
+              sheenColor="rgba(223, 127, 37, 0.16)"
+              className={`group bg-[#141C2B]/65 overflow-hidden ${
                 isStudioPhoto ? 'p-3 sm:p-4' : 'p-6 sm:p-8'
               }`}
             >
@@ -144,7 +146,7 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
                   }`}
                 />
               </div>
-            </SpotlightCard>
+            </PerspectiveCard3D>
           </FadeInSection>
 
           {/* Right: Buy / Spec Box */}

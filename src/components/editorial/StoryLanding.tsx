@@ -24,6 +24,8 @@ import { ProductCard } from '@/components/product/ProductCard';
 import { ProductImageWithFallback } from '@/components/ui/ProductImageWithFallback';
 import { SplitText } from '@/components/react-bits/SplitText';
 import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
+import { PerspectiveCard3D } from '@/components/3d/PerspectiveCard3D';
+import { ScrollDepthStage } from '@/components/motion/ScrollDepthStage';
 import { ASSETS } from '@/lib/assets';
 import { siteConfig } from '@/config/site';
 import type { Product } from '@/data/products';
@@ -241,9 +243,11 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
                 href={`/product/${heroSpotlight.slug}`}
                 className="group block sm:ml-4 rounded-[6px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oat"
               >
-                <SpotlightCard
-                  spotlightColor="rgba(223, 127, 37, 0.16)"
-                  className="p-4 bg-[#141C2B]/82 md:bg-[#141C2B]/70 [@media(hover:hover)]:hover:-translate-y-1 transition-transform duration-300"
+                <PerspectiveCard3D
+                  maxTilt={7}
+                  elevateZ={20}
+                  sheenColor="rgba(223, 127, 37, 0.18)"
+                  className="p-4 bg-[#141C2B]/84 md:bg-[#141C2B]/72"
                 >
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3.5 min-w-0">
@@ -286,7 +290,7 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
                       </span>
                     </div>
                   </div>
-                </SpotlightCard>
+                </PerspectiveCard3D>
               </Link>
             )}
           </div>
@@ -371,7 +375,9 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
           </div>
 
           {/* Interactive 3-Step Bowl Pairing Studio */}
-          <DailyBowlBuilder products={products} />
+          <ScrollDepthStage initialTiltDeg={8} initialScale={0.95}>
+            <DailyBowlBuilder products={products} />
+          </ScrollDepthStage>
 
           <div className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
@@ -466,10 +472,11 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
           </div>
 
           <div className="lg:col-span-7 relative">
-            <SpotlightCard
-              spotlightColor="rgba(246, 239, 226, 0.10)"
-              className="relative z-10 p-6 sm:p-8 bg-[#141C2B]/84 md:bg-[#141C2B]/70"
-            >
+            <ScrollDepthStage initialTiltDeg={7} initialScale={0.96}>
+              <SpotlightCard
+                spotlightColor="rgba(246, 239, 226, 0.10)"
+                className="relative z-10 p-6 sm:p-8 bg-[#141C2B]/84 md:bg-[#141C2B]/70"
+              >
               <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/20">
                 <span className="font-ui-label text-[11px] text-oat">
                   Indicative Nutrition Highlights (Per 100 g Reference)
@@ -514,7 +521,8 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
               <p className="pt-4 mt-2 border-t border-white/15 text-[11px] text-sand/90">
                 {siteConfig.disclaimers.nutritionIndicative}
               </p>
-            </SpotlightCard>
+              </SpotlightCard>
+            </ScrollDepthStage>
           </div>
         </div>
       </BackgroundChapter>
@@ -632,9 +640,11 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
             <div className="grid grid-cols-2 gap-3.5">
               {harvestPeeks.map((peek) => (
                 <Link key={peek.id} href={`/product/${peek.slug}`} className="group block">
-                  <SpotlightCard
-                    spotlightColor="rgba(223, 127, 37, 0.14)"
-                    className="p-3 bg-[#141C2B]/80 md:bg-[#141C2B]/68 [@media(hover:hover)]:hover:-translate-y-1 transition-transform duration-300"
+                  <PerspectiveCard3D
+                    maxTilt={6}
+                    elevateZ={14}
+                    sheenColor="rgba(223, 127, 37, 0.16)"
+                    className="p-3 bg-[#141C2B]/80 md:bg-[#141C2B]/70"
                   >
                     <div className="relative aspect-[4/5] w-full rounded-[4px] overflow-hidden border border-white/20 mb-2.5 bg-[#1C2638]">
                       <ProductImageWithFallback
@@ -662,7 +672,7 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
                     <p className="text-[11px] text-sand truncate">
                       {peek.origin ?? peek.category}
                     </p>
-                  </SpotlightCard>
+                  </PerspectiveCard3D>
                 </Link>
               ))}
             </div>

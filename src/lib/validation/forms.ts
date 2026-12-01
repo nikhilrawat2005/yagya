@@ -81,7 +81,7 @@ export function validateCheckoutForm(data: CheckoutFormPayload): Record<string, 
     errors.email = 'Enter a valid email address.';
   }
   if (!INDIAN_MOBILE_REGEX.test(data.phone.trim())) {
-    errors.phone = 'Enter a valid 10-digit Indian mobile number (starting with 6–9).';
+    errors.phone = 'Enter a valid 10-digit Indian mobile number (starting with 6 to 9).';
   }
   if (!data.address.trim() || data.address.trim().length < 5) {
     errors.address = 'Enter your complete street delivery address.';

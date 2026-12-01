@@ -12,7 +12,8 @@ import { OatSheet } from '@/components/editorial/OatSheet';
 import { GlowButton } from '@/components/ui/GlowButton';
 import { ProductImageWithFallback } from '@/components/ui/ProductImageWithFallback';
 import { SplitText } from '@/components/react-bits/SplitText';
-import { SpotlightCard } from '@/components/react-bits/SpotlightCard';
+import { PerspectiveCard3D } from '@/components/3d/PerspectiveCard3D';
+import { ScrollDepthStage } from '@/components/motion/ScrollDepthStage';
 import { Doodle } from '@/components/doodles';
 
 interface StoryJourneyProps {
@@ -147,7 +148,12 @@ export function StoryJourney({ products, categories }: StoryJourneyProps) {
 
                   {/* Visual Collage Card */}
                   <div className="lg:col-span-5 relative">
-                    <OatSheet tone="subtle" delay={0.14} className="p-5 sm:p-6">
+                    <PerspectiveCard3D
+                      maxTilt={5}
+                      elevateZ={16}
+                      sheenColor="rgba(223, 127, 37, 0.16)"
+                      className="p-5 sm:p-6 bg-[#141C2B]/78"
+                    >
                       <div className="grid grid-cols-3 gap-2.5 mb-4">
                         {[seaBuckthorn, flaxSeeds, makhana].filter(Boolean).map((item) => (
                           <Link
@@ -186,7 +192,7 @@ export function StoryJourney({ products, categories }: StoryJourneyProps) {
                           className="shrink-0"
                         />
                       </div>
-                    </OatSheet>
+                    </PerspectiveCard3D>
                   </div>
                 </div>
               </div>
@@ -380,7 +386,8 @@ export function StoryJourney({ products, categories }: StoryJourneyProps) {
                 </div>
 
                 {activeCategory && (
-                  <OatSheet tone="medium" interactive={false} className="p-5 sm:p-7">
+                  <ScrollDepthStage initialTiltDeg={7} initialScale={0.96}>
+                    <OatSheet tone="medium" interactive={false} className="p-5 sm:p-7">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
                       <div className="lg:col-span-5 space-y-4">
                         <div className="flex items-center gap-4">
@@ -434,8 +441,10 @@ export function StoryJourney({ products, categories }: StoryJourneyProps) {
                             href={`/product/${prod.slug}`}
                             className="group block"
                           >
-                            <SpotlightCard
-                              spotlightColor="rgba(223, 127, 37, 0.14)"
+                            <PerspectiveCard3D
+                              maxTilt={6}
+                              elevateZ={12}
+                              sheenColor="rgba(223, 127, 37, 0.16)"
                               className="p-3 bg-[#141C2B]/80 h-full"
                             >
                               <div className="relative aspect-[4/5] rounded-[4px] overflow-hidden border border-white/15 mb-2.5 bg-[#1C2638]">
@@ -460,12 +469,13 @@ export function StoryJourney({ products, categories }: StoryJourneyProps) {
                                     : 'View'}
                                 </span>
                               </div>
-                            </SpotlightCard>
+                            </PerspectiveCard3D>
                           </Link>
                         ))}
                       </div>
                     </div>
                   </OatSheet>
+                  </ScrollDepthStage>
                 )}
               </div>
             ),

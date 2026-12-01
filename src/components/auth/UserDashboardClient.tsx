@@ -537,7 +537,7 @@ export function UserDashboardClient() {
                         <>
                           <div className="w-full bg-oat/10 rounded-[2px] h-1.5 overflow-hidden">
                             <div
-                              className="h-full bg-flame transition-all duration-300"
+                              className="h-full bg-flame transition-[width] duration-300"
                               style={{ width: `${freeShippingProgress}%` }}
                             />
                           </div>

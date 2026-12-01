@@ -6,6 +6,7 @@ import { Check, Plus, Sparkles } from 'lucide-react';
 import type { Product } from '@/data/products';
 import { useCartStore } from '@/lib/store/cartStore';
 import { OatSheet } from '@/components/editorial/OatSheet';
+import { PerspectiveCard3D } from '@/components/3d/PerspectiveCard3D';
 import { GlowButton } from '@/components/ui/GlowButton';
 import { ProductImageWithFallback } from '@/components/ui/ProductImageWithFallback';
 
@@ -169,7 +170,13 @@ export function DailyBowlBuilder({ products }: DailyBowlBuilderProps) {
         </div>
 
         {/* Right: Trio Preview Card */}
-        <div className="lg:col-span-5 rounded-[6px] border border-white/20 bg-[#141C2B]/80 p-4 sm:p-5 space-y-4">
+        <div className="lg:col-span-5">
+          <PerspectiveCard3D
+            maxTilt={5}
+            elevateZ={14}
+            sheenColor="rgba(223, 127, 37, 0.16)"
+            className="bg-[#141C2B]/84 p-4 sm:p-5 space-y-4"
+          >
           <div className="grid grid-cols-3 gap-2.5">
             {selectedPair.map((item) => (
               <Link
@@ -225,6 +232,7 @@ export function DailyBowlBuilder({ products }: DailyBowlBuilderProps) {
               </>
             )}
           </GlowButton>
+          </PerspectiveCard3D>
         </div>
       </div>
     </OatSheet>

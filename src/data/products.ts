@@ -510,7 +510,7 @@ export const products: Product[] = [
     ingredients: null,
     allergenAdvice: null,
     howToUse: [
-      'Soak 2–3 figs overnight or enjoy sliced into morning bowls.',
+      'Soak 2 to 3 figs overnight or enjoy sliced into morning bowls.',
       'Chop into warm porridge, desserts, or homemade trail mixes.',
     ],
     storage: null,

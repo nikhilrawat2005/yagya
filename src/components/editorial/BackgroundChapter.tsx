@@ -10,6 +10,7 @@ import {
   useTransform,
 } from 'motion/react';
 import type { ChapterTone } from '@/lib/assets';
+import { EmberDepthCanvas } from '@/components/3d/EmberDepthCanvas';
 
 export type { ChapterTone };
 
@@ -172,14 +173,17 @@ export function BackgroundChapter({
         )}
 
         {isHero && enableVanta && (
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 z-[1] pointer-events-none opacity-45"
-            style={{
-              background:
-                'radial-gradient(60% 55% at 18% 28%, rgba(223, 127, 37, 0.22) 0%, transparent 70%), radial-gradient(45% 45% at 84% 72%, rgba(251, 201, 138, 0.14) 0%, transparent 72%)',
-            }}
-          />
+          <>
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 z-[1] pointer-events-none opacity-45"
+              style={{
+                background:
+                  'radial-gradient(60% 55% at 18% 28%, rgba(223, 127, 37, 0.22) 0%, transparent 70%), radial-gradient(45% 45% at 84% 72%, rgba(251, 201, 138, 0.14) 0%, transparent 72%)',
+              }}
+            />
+            <EmberDepthCanvas />
+          </>
         )}
 
         {/* Editorial Dark Vignette + Soft Radial Edge Depth */}
