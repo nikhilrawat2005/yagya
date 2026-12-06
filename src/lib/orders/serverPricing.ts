@@ -1,5 +1,6 @@
 import 'server-only';
 import { siteConfig } from '@/config/site';
+import { isDelhiCodEnabled } from '@/lib/settings/storeSettings';
 import { fetchLiveCatalog } from '@/lib/supabase/catalog';
 import type { StoredOrderItem } from '@/lib/supabase/mappers';
 
@@ -35,11 +36,20 @@ export async function computeAuthoritativeOrder(
   paymentMethod: 'upi' | 'card' | 'cod',
   state: string
 ): Promise<ComputedOrderPricing> {
-  if (paymentMethod === 'cod' && state.trim().toLowerCase() !== 'delhi') {
-    throw new OrderValidationError(
-      'Cash on Delivery (COD) is available for delivery addresses in Delhi only.',
-      400
-    );
+  if (paymentMethod === 'cod') {
+    const codEnabled = await isDelhiCodEnabled();
+    if (!codEnabled) {
+      throw new OrderValidationError(
+        'Cash on Delivery (COD) is currently unavailable. Please pay online via UPI or Card.',
+        400
+      );
+    }
+    if (state.trim().toLowerCase() !== 'delhi') {
+      throw new OrderValidationError(
+        'Cash on Delivery (COD) is available for delivery addresses in Delhi only.',
+        400
+      );
+    }
   }
 
   // Merge duplicate productId+variantId entries to prevent split-quantity limit bypasses

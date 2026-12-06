@@ -45,6 +45,26 @@ export function CheckoutClient() {
 
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [delhiCodEnabled, setDelhiCodEnabled] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/settings/cod', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { ok?: boolean; delhiCodEnabled?: boolean } | null) => {
+        if (!active || !data?.ok || typeof data.delhiCodEnabled !== 'boolean') return;
+        setDelhiCodEnabled(data.delhiCodEnabled);
+        if (!data.delhiCodEnabled) {
+          setFormData((prev) =>
+            prev.paymentMethod === 'cod' ? { ...prev, paymentMethod: 'upi' } : prev
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const showPrices = siteConfig.featureFlags.showPrices;
@@ -388,34 +408,51 @@ export function CheckoutClient() {
                     },
                   ].map((m) => {
                     const selected = formData.paymentMethod === m.id;
+                    const codDisabledByAdmin = m.id === 'cod' && !delhiCodEnabled;
                     const codDisabledForState =
                       m.id === 'cod' &&
                       formData.state.trim() !== '' &&
                       formData.state.trim().toLowerCase() !== 'delhi';
+                    const isDisabled = codDisabledByAdmin || codDisabledForState;
                     return (
                       <motion.label
                         key={m.id}
-                        whileTap={prefersReducedMotion ? undefined : { scale: 0.99 }}
+                        whileTap={prefersReducedMotion || isDisabled ? undefined : { scale: 0.99 }}
                         transition={MOTION_SPRING.tactile}
-                        className={`flex items-start gap-3 p-3.5 rounded-[6px] border cursor-pointer transition-[border-color,background-color] duration-200 ${
+                        className={`flex items-start gap-3 p-3.5 rounded-[6px] border transition-[border-color,background-color] duration-200 ${
+                          isDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                        } ${
                           selected
                             ? 'border-flame bg-oat/[0.18]'
                             : 'border-white/25 bg-oat/[0.08] hover:border-apricot/55'
-                        } ${codDisabledForState ? 'opacity-65' : ''}`}
+                        }`}
                       >
                         <input
                           type="radio"
                           name="paymentMethod"
                           checked={selected}
+                          disabled={isDisabled}
                           onChange={() => {
+                            if (isDisabled) return;
                             setFormData({ ...formData, paymentMethod: m.id });
                             if (errors.paymentMethod) setErrors({ ...errors, paymentMethod: '' });
                           }}
-                          className="mt-1 accent-flame cursor-pointer"
+                          className="mt-1 accent-flame cursor-pointer disabled:cursor-not-allowed"
                         />
-                        <div>
-                          <p className="text-xs font-semibold text-oat">{m.label}</p>
-                          <p className="text-[11px] text-apricot/85">{m.desc}</p>
+                        <div className="flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-xs font-semibold text-oat">{m.label}</p>
+                            {codDisabledByAdmin && (
+                              <span className="font-ui-label text-[9px] px-2 py-0.5 rounded-[4px] bg-flame/20 text-peach border border-flame/40">
+                                Currently Unavailable
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-apricot/85">
+                            {codDisabledByAdmin
+                              ? 'Cash on Delivery is temporarily unavailable. Please pay online via UPI or Card.'
+                              : m.desc}
+                          </p>
                         </div>
                       </motion.label>
                     );

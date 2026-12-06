@@ -29,6 +29,7 @@ import { useAuth } from '@/components/auth/AuthProvider';
 import { createGoogleProvider, getFirebaseAuth } from '@/lib/firebase/config';
 import { saveUserProfile, splitFullName, type UserProfile } from '@/lib/supabase/users';
 import { validatePasswordStrength } from '@/lib/validation/schemas';
+import { UserOrdersPanel } from '@/components/auth/UserOrdersPanel';
 import { useCartStore } from '@/lib/store/cartStore';
 import { siteConfig } from '@/config/site';
 import { PageBackgroundSet } from '@/components/editorial/PageBackgroundSet';
@@ -407,11 +408,16 @@ export function UserDashboardClient() {
   const router = useRouter();
   const { user, profile, loading, isAdmin, refreshProfile, signOut } = useAuth();
 
+  const cartItems = useCartStore((s) => s.items);
   const totalItems = useCartStore((s) => s.getTotalItems());
   const subtotal = useCartStore((s) => s.getSubtotalInr());
   const freeShippingProgress = useCartStore((s) => s.getFreeShippingProgress());
   const openCart = useCartStore((s) => s.openCart);
   const freeThreshold = siteConfig.operations.freeShippingThresholdInr;
+
+  useEffect(() => {
+    void useCartStore.persist.rehydrate();
+  }, []);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -552,14 +558,44 @@ export function UserDashboardClient() {
                       )}
                     </div>
 
+                    {cartItems.length > 0 && (
+                      <ul className="space-y-2 max-h-44 overflow-y-auto pr-1 pt-1 border-t border-white/10">
+                        {cartItems.map((ci) => (
+                          <li
+                            key={`${ci.product.id}-${ci.variant.id}`}
+                            className="flex items-center justify-between gap-2 text-xs text-sand tabular-nums"
+                          >
+                            <span className="truncate">
+                              <strong className="text-oat font-medium">{ci.product.name}</strong>{' '}
+                              <span className="text-sand/80">
+                                ({ci.variant.weight} × {ci.quantity})
+                              </span>
+                            </span>
+                            {ci.variant.priceInr !== null && (
+                              <span className="text-peach font-medium shrink-0">
+                                {siteConfig.currencySymbol}{ci.variant.priceInr * ci.quantity}
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
                     <div className="flex flex-wrap gap-2.5">
                       <GlowButton type="button" variant="secondary" size="sm" onClick={openCart}>
                         View Bag
                       </GlowButton>
-                      <GlowButton href="/shop" variant="cta" size="sm">
-                        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Browse Harvests</span>
-                      </GlowButton>
+                      {cartItems.length > 0 ? (
+                        <GlowButton href="/checkout" variant="cta" size="sm">
+                          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Proceed to Checkout</span>
+                        </GlowButton>
+                      ) : (
+                        <GlowButton href="/shop" variant="cta" size="sm">
+                          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Browse Harvests</span>
+                        </GlowButton>
+                      )}
                     </div>
 
                     <p className="text-[11px] text-sand/85 pt-2 border-t border-white/15">
@@ -571,6 +607,8 @@ export function UserDashboardClient() {
                   </OatSheet>
                 </div>
               </div>
+
+              <UserOrdersPanel user={user} />
             </div>
           ),
         },

@@ -98,6 +98,9 @@ export function AdminDashboardClient({
   const [migrationMessage, setMigrationMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [showProductModal, setShowProductModal] = useState(false);
+  const [delhiCodEnabled, setDelhiCodEnabled] = useState<boolean>(true);
+  const [togglingCod, setTogglingCod] = useState<boolean>(false);
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
 
   const [usersState, setUsersState] = useState<{
     loading: boolean;
@@ -206,10 +209,103 @@ export function AdminDashboardClient({
       if (active) setCatalogProducts(live);
     });
 
+    user
+      .getIdToken()
+      .then((token) =>
+        fetch('/api/admin/settings/cod', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        })
+      )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { ok?: boolean; delhiCodEnabled?: boolean } | null) => {
+        if (active && data?.ok && typeof data.delhiCodEnabled === 'boolean') {
+          setDelhiCodEnabled(data.delhiCodEnabled);
+        }
+      })
+      .catch(() => {});
+
     return () => {
       active = false;
     };
   }, [loading, user, isAdmin, configured]);
+
+  const handleToggleDelhiCod = async () => {
+    if (!user || togglingCod) return;
+    const nextValue = !delhiCodEnabled;
+    setTogglingCod(true);
+    setCatalogMessage(null);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch('/api/admin/settings/cod', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ delhiCodEnabled: nextValue }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        delhiCodEnabled?: boolean;
+        message?: string;
+      };
+      if (!res.ok || !data.ok || typeof data.delhiCodEnabled !== 'boolean') {
+        throw new Error(data.message || 'Unable to update Delhi COD status.');
+      }
+      setDelhiCodEnabled(data.delhiCodEnabled);
+      setCatalogMessage({
+        type: 'success',
+        text: data.delhiCodEnabled
+          ? 'Delhi Cash on Delivery (COD) is now ON and available at checkout.'
+          : 'Delhi Cash on Delivery (COD) is now OFF (marked Unavailable at checkout).',
+      });
+    } catch (err) {
+      setCatalogMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to toggle Delhi COD status.',
+      });
+    } finally {
+      setTogglingCod(false);
+    }
+  };
+
+  const handleUpdateOrderStatus = async (orderId: string, status: string) => {
+    if (!user) return;
+    setUpdatingOrderId(orderId);
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch('/api/admin/orders', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ orderId, status }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        order?: StoredOrder;
+        message?: string;
+      };
+      if (!res.ok || !data.ok || !data.order) {
+        throw new Error(data.message || 'Unable to update order status.');
+      }
+      setOrdersState((prev) => ({
+        ...prev,
+        rows: prev.rows.map((row) =>
+          row.orderId === orderId ? data.order! : row
+        ),
+      }));
+    } catch (err) {
+      setOrdersState((prev) => ({
+        ...prev,
+        error: err instanceof Error ? err.message : 'Unable to update order status.',
+      }));
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
 
   const usersList = usersState.rows;
   const usersLoading = usersState.loading;
@@ -1023,6 +1119,24 @@ export function AdminDashboardClient({
                                 Edit variant stock directly or click <strong className="text-oat">Edit</strong> to update price, specs &amp; details.
                               </p>
                             )}
+
+                            <button
+                              type="button"
+                              onClick={handleToggleDelhiCod}
+                              disabled={togglingCod}
+                              aria-pressed={delhiCodEnabled}
+                              className={`font-ui-label text-[10px] px-3 py-1.5 rounded-[4px] border transition-colors cursor-pointer disabled:opacity-60 ${
+                                delhiCodEnabled
+                                  ? 'border-sage/60 bg-[#252905]/85 text-sage hover:border-sage'
+                                  : 'border-flame/60 bg-flame/20 text-peach hover:border-flame'
+                              }`}
+                            >
+                              {togglingCod
+                                ? 'Updating COD...'
+                                : delhiCodEnabled
+                                ? 'Delhi COD: ON'
+                                : 'Delhi COD: OFF'}
+                            </button>
                           </div>
 
                           <div className="w-full sm:w-72">
@@ -1325,9 +1439,34 @@ export function AdminDashboardClient({
                                     </span>
                                   </div>
                                 </div>
-                                <p className="text-[11px] text-sand">
-                                  {ord.items.length} item line(s) · {ord.address}, {ord.city} {ord.pincode}
-                                </p>
+                                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+                                  <p className="text-[11px] text-sand">
+                                    {ord.items.length} item line(s) · {ord.address}, {ord.city} {ord.pincode}
+                                  </p>
+                                  <div className="flex items-center gap-2">
+                                    <label
+                                      htmlFor={`order-status-${ord.orderId}`}
+                                      className="font-ui-label text-[10px] text-sand/85"
+                                    >
+                                      Status:
+                                    </label>
+                                    <select
+                                      id={`order-status-${ord.orderId}`}
+                                      value={ord.status}
+                                      disabled={updatingOrderId === ord.orderId}
+                                      onChange={(e) =>
+                                        handleUpdateOrderStatus(ord.orderId, e.target.value)
+                                      }
+                                      className="h-7 px-2 rounded-[4px] bg-[#141C2B] border border-white/25 text-[11px] text-oat focus:outline-none focus:border-peach cursor-pointer disabled:opacity-60"
+                                    >
+                                      <option value="confirmed">Confirmed</option>
+                                      <option value="packed">Packed</option>
+                                      <option value="shipped">Shipped</option>
+                                      <option value="delivered">Delivered</option>
+                                      <option value="cancelled">Cancelled</option>
+                                    </select>
+                                  </div>
+                                </div>
                               </div>
                             ))}
                           </div>
