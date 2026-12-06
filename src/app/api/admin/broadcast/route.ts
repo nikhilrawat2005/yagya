@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { verifyAdminRequest } from '@/lib/firebase/verifyToken';
 import { getSmtpStatus, sendIndividualBroadcastBatch } from '@/lib/email/mailer';
+import { getDailyMailQuota, incrementDailyMailQuota } from '@/lib/email/quota';
 import { rateLimitExceededResponse, safeJsonError, verifySameOrigin } from '@/lib/security/http';
 import { checkRateLimit } from '@/lib/security/rateLimit';
 import { isSafeHttpOrRelativeUrl, sanitizeNoSqlKeys } from '@/lib/security/sanitize';
@@ -40,9 +41,12 @@ export async function GET(request: Request) {
     );
   }
 
+  const quota = await getDailyMailQuota();
+
   return NextResponse.json({
     ok: true,
     ...getSmtpStatus(),
+    ...quota,
   });
 }
 
@@ -117,6 +121,8 @@ export async function POST(request: Request) {
       }
     }
 
+    const currentQuota = await getDailyMailQuota();
+
     if (eligibleRecipients.length === 0) {
       return NextResponse.json({
         ok: true,
@@ -124,7 +130,15 @@ export async function POST(request: Request) {
         failedCount: 0,
         skippedCount,
         failedEmails: [],
+        ...currentQuota,
       });
+    }
+
+    if (eligibleRecipients.length > currentQuota.remainingToday) {
+      return safeJsonError(
+        429,
+        `Daily Hostinger limit reached: ${currentQuota.remainingToday} email(s) remaining today out of ${currentQuota.dailyLimit}.`
+      );
     }
 
     const result = await sendIndividualBroadcastBatch({
@@ -136,12 +150,15 @@ export async function POST(request: Request) {
       ctaUrl: input.ctaUrl || undefined,
     });
 
+    const updatedQuota = await incrementDailyMailQuota(result.sentCount);
+
     return NextResponse.json({
       ok: true,
       sentCount: result.sentCount,
       failedCount: result.failedCount,
       skippedCount,
       failedEmails: result.failedEmails,
+      ...updatedQuota,
     });
   } catch (err) {
     return safeJsonError(500, 'Unable to dispatch broadcast email batch right now.', err);

@@ -29,6 +29,9 @@ interface SmtpStatusResponse {
   port: number;
   senderEmail: string | null;
   dailyLimit: number;
+  sentToday: number;
+  remainingToday: number;
+  quotaDate: string;
 }
 
 const BATCH_SIZE = 20;
@@ -69,12 +72,21 @@ export function AdminBroadcastPanel({
         if (!res.ok) return;
         const data = (await res.json()) as Partial<SmtpStatusResponse> & { ok?: boolean };
         if (active && data.ok) {
+          const limit = Number(data.dailyLimit || 1000);
+          const sentToday = Number(data.sentToday ?? 0);
+          const remainingToday =
+            typeof data.remainingToday === 'number'
+              ? data.remainingToday
+              : Math.max(0, limit - sentToday);
           setSmtpStatus({
             configured: Boolean(data.configured),
             host: data.host || 'smtp.hostinger.com',
             port: Number(data.port || 465),
             senderEmail: data.senderEmail ?? null,
-            dailyLimit: Number(data.dailyLimit || 1000),
+            dailyLimit: limit,
+            sentToday,
+            remainingToday,
+            quotaDate: data.quotaDate || '',
           });
         }
       } catch {
@@ -174,10 +186,35 @@ export function AdminBroadcastPanel({
       sentCount?: number;
       failedCount?: number;
       skippedCount?: number;
+      sentToday?: number;
+      remainingToday?: number;
+      dailyLimit?: number;
+      quotaDate?: string;
     };
 
     if (!res.ok || !data.ok) {
       throw new Error(data.message || 'Unable to send broadcast batch.');
+    }
+
+    if (typeof data.sentToday === 'number' || typeof data.remainingToday === 'number') {
+      setSmtpStatus((prev) => {
+        const limit = Number(data.dailyLimit ?? prev?.dailyLimit ?? 1000);
+        const sentToday = Number(data.sentToday ?? prev?.sentToday ?? 0);
+        const remainingToday =
+          typeof data.remainingToday === 'number'
+            ? data.remainingToday
+            : Math.max(0, limit - sentToday);
+        return {
+          configured: prev?.configured ?? true,
+          host: prev?.host ?? 'smtp.hostinger.com',
+          port: prev?.port ?? 465,
+          senderEmail: prev?.senderEmail ?? null,
+          dailyLimit: limit,
+          sentToday,
+          remainingToday,
+          quotaDate: data.quotaDate || prev?.quotaDate || '',
+        };
+      });
     }
 
     return {
@@ -451,11 +488,19 @@ export function AdminBroadcastPanel({
               <Mail className="w-4 h-4 text-peach" aria-hidden="true" />
               <span>Compose Promotional Email</span>
             </h2>
-            <span className="inline-flex items-center gap-1.5 text-xs text-sand">
+            <span className="inline-flex flex-wrap items-center gap-1.5 text-xs text-sand tabular-nums">
               <Users className="w-3.5 h-3.5 text-peach" aria-hidden="true" />
               <span>
-                <strong className="text-oat">{resolvedRecipients.length}</strong> recipient(s) ·
-                1,000/day cap
+                <strong className="text-oat">{resolvedRecipients.length}</strong> recipient(s) ·{' '}
+                <strong
+                  className={
+                    smtpStatus && smtpStatus.remainingToday <= 50 ? 'text-flame' : 'text-peach'
+                  }
+                >
+                  {smtpStatus ? smtpStatus.remainingToday.toLocaleString('en-IN') : '1,000'}
+                </strong>{' '}
+                / {smtpStatus ? smtpStatus.dailyLimit.toLocaleString('en-IN') : '1,000'} left today
+                {smtpStatus ? ` (${smtpStatus.sentToday.toLocaleString('en-IN')} sent)` : ''}
               </span>
             </span>
           </div>
