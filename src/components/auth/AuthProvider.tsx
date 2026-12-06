@@ -14,8 +14,12 @@ import {
   type User,
 } from 'firebase/auth';
 import { getFirebaseAuth, isFirebaseConfigured } from '@/lib/firebase/config';
-import { getUserProfile, type UserProfile } from '@/lib/supabase/users';
-import { isAdminEmail } from '@/lib/auth/roles';
+import {
+  clearServerSessionCookie,
+  fetchUserSessionState,
+  syncServerSessionCookie,
+  type UserProfile,
+} from '@/lib/supabase/users';
 
 interface AuthContextValue {
   user: User | null;
@@ -40,20 +44,27 @@ const AuthContext = createContext<AuthContextValue>({
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
 
   const loadProfile = useCallback(async (firebaseUser: User | null) => {
     if (!firebaseUser) {
       setProfile(null);
+      setIsAdmin(false);
       return;
     }
     try {
       const idToken = await firebaseUser.getIdToken();
-      const p = await getUserProfile(firebaseUser.uid, idToken);
-      setProfile(p);
+      const [sessionState] = await Promise.all([
+        fetchUserSessionState(idToken),
+        syncServerSessionCookie(idToken).catch(() => ({ isAdmin: false, role: 'customer' as const })),
+      ]);
+      setProfile(sessionState.profile);
+      setIsAdmin(sessionState.isAdmin);
     } catch {
       // Gracefully keep auth session even if Supabase DB schema is not initialized yet
       setProfile(null);
+      setIsAdmin(false);
     }
   }, []);
 
@@ -84,12 +95,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     const auth = getFirebaseAuth();
     if (!auth) return;
+    await clearServerSessionCookie().catch(() => {});
     await firebaseSignOut(auth);
     setUser(null);
     setProfile(null);
+    setIsAdmin(false);
   }, []);
-
-  const isAdmin = useMemo(() => isAdminEmail(user?.email), [user?.email]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

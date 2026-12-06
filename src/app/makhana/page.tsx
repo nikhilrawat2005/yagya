@@ -3,7 +3,7 @@ import { getProductsByCategory } from '@/lib/services/productService';
 import { CategoryStoryPage } from '@/components/editorial/CategoryStoryPage';
 
 export const metadata: Metadata = {
-  title: 'Flavoured Makhana',
+  title: 'Fox Nuts (Makhana)',
 };
 
 export default async function MakhanaPage() {
@@ -14,21 +14,21 @@ export default async function MakhanaPage() {
       config={{
         pageKey: 'makhana',
         categorySlug: 'flavoured-makhana',
-        eyebrow: 'Flavoured Makhana',
-        titleLead: 'Roasted',
+        eyebrow: 'Fox Nuts (Makhana) · 6 Varieties',
+        titleLead: 'Mithila',
         titleAccent: 'Makhana',
         introBody:
-          'Crisp popped lotus seeds in five seasoned varieties: Mint Makhana, Black Salt Makhana, Peri Peri Makhana, Black Pepper Makhana, and Spicy Masala Makhana.',
-        originTag: 'Five Seasoned Blends',
-        harvestTitle: 'Airy crunch, classic seasonings.',
+          'Extra-large 6-suta+ Plain Mithila Makhana alongside five slow-roasted flavours: Mint, Black Salt, Peri Peri, Black Pepper, and Spicy Masala.',
+        originTag: 'Mithila Wetlands, Bihar',
+        harvestTitle: 'Airy crunch, never deep-fried.',
         harvestBody:
-          'Light roasted fox nuts seasoned for everyday tea-time snacking, desk jars, and travel packs without heavy deep-fried crunch.',
-        craftTitle: 'Five flavours in 100g packs.',
+          'Hand-harvested from Bihar’s Mithila ponds, hand-popped, and slow-roasted in small batches with cold-pressed oil and real Indian spices, zero trans fat, and no palm oil.',
+        craftTitle: 'Plain pops & five bold seasonings.',
         craftBody:
-          'Choose cooling garden mint, classic black salt, cracked black pepper, tangy peri-peri, or homestyle spicy masala.',
-        promiseTitle: 'Ready straight from the pouch.',
+          'Simmer Plain Mithila Makhana into kheer or enjoy crisp roasted Mint, Kala Namak, Cracked Kali Mirch, Peri Peri, or Desi Chatpata Masala straight from the jar.',
+        promiseTitle: 'Moisture-proof glass jars.',
         promiseBody:
-          'Serve alongside afternoon chai, coffee, or clear soups whenever a crisp savoury bite is called for.',
+          'Sealed promptly in airtight glass jars so every single puff stays airy, crisp, and aromatic down to the last handful.',
         charcoalDoodle: 'seeds',
         accentDoodle: 'flame',
         products,

@@ -95,5 +95,13 @@ export function validateCheckoutForm(data: CheckoutFormPayload): Record<string, 
   if (!INDIAN_PINCODE_REGEX.test(data.pincode.trim())) {
     errors.pincode = 'Enter a valid 6-digit Indian PIN code.';
   }
+  if (
+    data.paymentMethod === 'cod' &&
+    data.state.trim() !== '' &&
+    data.state.trim().toLowerCase() !== 'delhi'
+  ) {
+    errors.paymentMethod =
+      'Cash on Delivery (COD) is available for delivery addresses in Delhi only. Please pay online via Razorpay.';
+  }
   return errors;
 }

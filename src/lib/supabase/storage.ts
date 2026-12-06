@@ -1,3 +1,5 @@
+import { getFirebaseAuth } from '@/lib/firebase/config';
+
 export const ALLOWED_IMAGE_MIME_TYPES = [
   'image/webp',
   'image/jpeg',
@@ -42,8 +44,20 @@ export function validateClientImageFile(file: File): string | null {
   return null;
 }
 
-export async function fetchStorageStatus(): Promise<StorageStatusResult> {
-  const res = await fetch('/api/storage/upload', { cache: 'no-store' });
+export async function fetchStorageStatus(
+  firebaseIdToken?: string
+): Promise<StorageStatusResult> {
+  const token =
+    firebaseIdToken ??
+    (await getFirebaseAuth()?.currentUser?.getIdToken().catch(() => undefined));
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const res = await fetch('/api/storage/upload', {
+    headers,
+    cache: 'no-store',
+  });
   if (!res.ok) {
     return { configured: false, bucket: 'yagya-media' };
   }

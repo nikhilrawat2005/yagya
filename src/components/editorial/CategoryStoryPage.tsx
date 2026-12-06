@@ -8,11 +8,12 @@ import { EditorialProductCard } from '@/components/editorial/EditorialProductCar
 import { GlowButton } from '@/components/ui/GlowButton';
 import { SplitText } from '@/components/react-bits/SplitText';
 import { siteConfig } from '@/config/site';
-import type { PageBackgroundKey } from '@/lib/assets';
 import type { Product } from '@/data/products';
 
+export type CategoryPageKey = 'seeds' | 'berries' | 'dry-fruits' | 'nuts' | 'makhana';
+
 export interface CategoryStoryConfig {
-  pageKey: Exclude<PageBackgroundKey, 'home' | 'signature'>;
+  pageKey: CategoryPageKey;
   categorySlug: string;
   eyebrow: string;
   titleLead: string;

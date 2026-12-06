@@ -3,7 +3,7 @@ import { getProductsByCategory } from '@/lib/services/productService';
 import { CategoryStoryPage } from '@/components/editorial/CategoryStoryPage';
 
 export const metadata: Metadata = {
-  title: 'Dried Fruits',
+  title: 'Dry Fruits',
 };
 
 export default async function DryFruitsPage() {
@@ -14,21 +14,21 @@ export default async function DryFruitsPage() {
       config={{
         pageKey: 'dry-fruits',
         categorySlug: 'dried-fruits',
-        eyebrow: 'Dried Fruits',
+        eyebrow: 'Dry Fruits · 4 Varieties',
         titleLead: 'Orchard',
-        titleAccent: 'Dried Fruits',
+        titleAccent: 'Dry Fruits',
         introBody:
-          'Tender dried anjeer figs, soft dates, golden pineapple rings, and tangy-sweet dried kiwi slices for snacking, soaking, and everyday kitchen prep.',
-        originTag: 'Dried Fruits',
-        harvestTitle: 'Chewy orchard variety.',
+          'Sun-dried Afghan anjeer figs, melt-in-mouth desert dates, golden dried pineapple rings, and vibrant emerald dried kiwi slices with zero added sugar.',
+        originTag: 'Dry Fruits',
+        harvestTitle: 'Naturally ripened, zero added sugar.',
         harvestBody:
-          'From honeyed figs and caramel-rich dates to bright tropical pineapple and kiwi rounds, each variety brings distinct texture to snack jars and desserts.',
-        craftTitle: 'Soak, dice, or snack.',
+          'Without artificial shine, glucose glazing, or synthetic dyes, each variety brings pure orchard fruit sweetness to snack jars and kitchen prep.',
+        craftTitle: 'Soak, dice, or snack straight.',
         craftBody:
-          'Soak anjeer overnight, pair dates with whole nuts, or chop dried pineapple and kiwi into muesli and yogurt bowls.',
-        promiseTitle: 'Everyday pantry favourites.',
+          'Soak anjeer overnight with Mamra almonds, enjoy dates as natural energy fuel, or chop dried pineapple and kiwi into yogurt bowls and muesli.',
+        promiseTitle: 'Packed in crystal-clear glass jars.',
         promiseBody:
-          'Packaged in convenient 100g, 200g, and 500g options tailored for households and gifting.',
+          'Airtight food-grade glass jars preserve soft chew and natural fruit aroma without plastic contact.',
         charcoalDoodle: 'blackberry',
         accentDoodle: 'leaf',
         products,

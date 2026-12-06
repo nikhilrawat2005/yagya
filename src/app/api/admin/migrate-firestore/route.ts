@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import type { Product } from '@/data/products';
-import { getUserRole } from '@/lib/auth/roles';
+import { getUserRole } from '@/lib/auth/roles.server';
 import { verifyAdminRequest } from '@/lib/firebase/verifyToken';
+import { safeJsonError, verifySameOrigin } from '@/lib/security/http';
 import { getSupabaseAdminClient } from '@/lib/supabase/config';
 import {
   normalizeProduct,
@@ -12,7 +14,19 @@ import {
   type UserRow,
 } from '@/lib/supabase/mappers';
 
+const migratePayloadSchema = z
+  .object({
+    products: z.array(z.record(z.string(), z.unknown())).max(200).optional(),
+    orders: z.array(z.record(z.string(), z.unknown())).max(500).optional(),
+    users: z.array(z.record(z.string(), z.unknown())).max(500).optional(),
+  })
+  .strict();
+
 export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return safeJsonError(403, 'Cross-origin request rejected.');
+  }
+
   const authResult = await verifyAdminRequest(request);
   if (!authResult.ok) {
     return NextResponse.json(
@@ -23,22 +37,19 @@ export async function POST(request: Request) {
 
   const supabase = getSupabaseAdminClient();
   if (!supabase) {
-    return NextResponse.json(
-      { ok: false, message: 'Supabase database is not configured yet.' },
-      { status: 503 }
-    );
+    return safeJsonError(503, 'Supabase database is not configured yet.');
   }
 
   try {
-    const body = (await request.json()) as {
-      products?: Product[];
-      orders?: StoredOrder[];
-      users?: UserProfile[];
-    };
+    const rawBody = await request.json();
+    const parsed = migratePayloadSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return safeJsonError(400, 'Invalid Firestore migration payload.');
+    }
 
-    const incomingProducts = Array.isArray(body?.products) ? body.products : [];
-    const incomingOrders = Array.isArray(body?.orders) ? body.orders : [];
-    const incomingUsers = Array.isArray(body?.users) ? body.users : [];
+    const incomingProducts = (parsed.data.products || []) as unknown as Product[];
+    const incomingOrders = (parsed.data.orders || []) as unknown as StoredOrder[];
+    const incomingUsers = (parsed.data.users || []) as unknown as UserProfile[];
 
     let productsCount = 0;
     let ordersCount = 0;
@@ -54,10 +65,7 @@ export async function POST(request: Request) {
           .from('products')
           .upsert(productRows, { onConflict: 'id' });
         if (error) {
-          return NextResponse.json(
-            { ok: false, message: `Products migration failed: ${error.message}` },
-            { status: 500 }
-          );
+          return safeJsonError(500, 'Products migration failed.', error);
         }
         productsCount = productRows.length;
       }
@@ -89,10 +97,7 @@ export async function POST(request: Request) {
           .from('orders')
           .upsert(orderRows, { onConflict: 'order_id' });
         if (error) {
-          return NextResponse.json(
-            { ok: false, message: `Orders migration failed: ${error.message}` },
-            { status: 500 }
-          );
+          return safeJsonError(500, 'Orders migration failed.', error);
         }
         ordersCount = orderRows.length;
       }
@@ -126,10 +131,7 @@ export async function POST(request: Request) {
           .from('users')
           .upsert(userRows, { onConflict: 'uid' });
         if (error) {
-          return NextResponse.json(
-            { ok: false, message: `Users migration failed: ${error.message}` },
-            { status: 500 }
-          );
+          return safeJsonError(500, 'Users migration failed.', error);
         }
         usersCount = userRows.length;
       }

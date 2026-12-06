@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2, Mail, Phone, MapPin, Clock, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { siteConfig } from '@/config/site';
@@ -17,19 +18,10 @@ export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [formData, setFormData] = useState({ name: '', email: '', message: '' });
+  const [formData, setFormData] = useState({ name: '', email: '', message: '', website: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const grievanceName = siteConfig.grievanceOfficer.name ?? '{{GRIEVANCE_OFFICER_NAME}}';
-  const grievanceDesignation =
-    siteConfig.grievanceOfficer.designation ?? '{{GRIEVANCE_OFFICER_DESIGNATION}}';
-  const grievanceEmail = siteConfig.grievanceOfficer.email ?? '{{GRIEVANCE_OFFICER_EMAIL}}';
-  const grievancePhone = siteConfig.grievanceOfficer.phone ?? '{{GRIEVANCE_OFFICER_PHONE}}';
-  const hasConfirmedGrievanceOfficer = Boolean(
-    siteConfig.grievanceOfficer.name &&
-      siteConfig.grievanceOfficer.email &&
-      siteConfig.grievanceOfficer.phone
-  );
+  const fssaiDisplay = siteConfig.fssaiLicenseNo ?? siteConfig.fssaiStatusText;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +74,7 @@ export default function ContactPage() {
                   className="font-display text-4xl sm:text-5xl text-oat font-medium mb-3"
                 />
                 <p className="text-sm sm:text-base text-apricot/95">
-                  Questions about product batches, bulk enquiries, or upcoming availability.
+                  Questions about product batches, bulk enquiries, order claims, or upcoming availability.
                 </p>
               </FadeInSection>
 
@@ -113,62 +105,73 @@ export default function ContactPage() {
                       </p>
                     </div>
 
-                    {siteConfig.packingAddress && (
-                      <div>
-                        <h2 className="font-display text-lg font-medium text-oat mb-1.5 flex items-center gap-2">
-                          <MapPin className="w-4 h-4 text-peach" aria-hidden="true" />
-                          <span>Packing Hub</span>
-                        </h2>
-                        <p className="text-sm text-apricot/90">{siteConfig.packingAddress}</p>
-                      </div>
-                    )}
+                    <div>
+                      <h2 className="font-display text-lg font-medium text-oat mb-1.5 flex items-center gap-2">
+                        <MapPin className="w-4 h-4 text-peach" aria-hidden="true" />
+                        <span>Registered Business Address</span>
+                      </h2>
+                      <p className="text-xs text-apricot/90 leading-relaxed">
+                        {siteConfig.registeredAddress}
+                      </p>
+                      <p className="text-[11px] text-sand/85 mt-1.5">
+                        {siteConfig.legalEntityName}
+                      </p>
+                    </div>
 
-                    {siteConfig.supportHours && (
-                      <div>
-                        <h2 className="font-display text-lg font-medium text-oat mb-1.5 flex items-center gap-2">
-                          <Clock className="w-4 h-4 text-peach" aria-hidden="true" />
-                          <span>Support Hours</span>
-                        </h2>
-                        <p className="text-sm text-apricot/90">{siteConfig.supportHours}</p>
-                      </div>
-                    )}
+                    <div>
+                      <h2 className="font-display text-lg font-medium text-oat mb-1.5 flex items-center gap-2">
+                        <Clock className="w-4 h-4 text-peach" aria-hidden="true" />
+                        <span>Working Hours</span>
+                      </h2>
+                      <p className="text-xs text-apricot/90 leading-relaxed">
+                        {siteConfig.supportHours}
+                      </p>
+                    </div>
                   </OatSheet>
 
                   {/* Grievance Officer Section */}
                   <OatSheet tone="subtle" interactive={false} className="p-6 text-xs text-sand space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="font-display text-lg font-medium text-oat flex items-center gap-2">
-                        <ShieldCheck className="w-4 h-4 text-peach" aria-hidden="true" />
-                        <span>Grievance Officer</span>
-                      </h2>
-                      {!hasConfirmedGrievanceOfficer && (
-                        <span className="font-ui-label text-[9px] px-2 py-0.5 rounded-[4px] border border-flame/50 bg-flame/15 text-peach">
-                          Draft
-                        </span>
-                      )}
-                    </div>
+                    <h2 className="font-display text-lg font-medium text-oat flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-peach" aria-hidden="true" />
+                      <span>Grievance Officer</span>
+                    </h2>
                     <p className="leading-relaxed">
-                      In accordance with the Consumer Protection (E-Commerce) Rules, 2020 and DPDP
-                      Act, 2023:
+                      In accordance with the Consumer Protection (E-Commerce) Rules, 2020, IT Act
+                      2000, and DPDP Act, 2023:
                     </p>
                     <dl className="space-y-1 text-[11px]">
                       <div>
                         <dt className="inline text-apricot/80">Name: </dt>
-                        <dd className="inline text-oat">{grievanceName}</dd>
+                        <dd className="inline text-oat">{siteConfig.grievanceOfficer.name}</dd>
                       </div>
                       <div>
                         <dt className="inline text-apricot/80">Designation: </dt>
-                        <dd className="inline text-oat">{grievanceDesignation}</dd>
+                        <dd className="inline text-oat">{siteConfig.grievanceOfficer.designation}</dd>
                       </div>
                       <div>
                         <dt className="inline text-apricot/80">Email: </dt>
-                        <dd className="inline text-oat">{grievanceEmail}</dd>
+                        <dd className="inline text-oat">{siteConfig.grievanceOfficer.email}</dd>
                       </div>
                       <div>
                         <dt className="inline text-apricot/80">Phone: </dt>
-                        <dd className="inline text-oat">{grievancePhone}</dd>
+                        <dd className="inline text-oat">{siteConfig.grievanceOfficer.phone}</dd>
+                      </div>
+                      <div>
+                        <dt className="inline text-apricot/80">GSTIN: </dt>
+                        <dd className="inline text-oat">{siteConfig.gstin}</dd>
+                      </div>
+                      <div>
+                        <dt className="inline text-apricot/80">FSSAI License No.: </dt>
+                        <dd className="inline text-oat">{fssaiDisplay}</dd>
                       </div>
                     </dl>
+                    <p className="text-[11px] text-sand/90 pt-1 leading-relaxed">
+                      Complaints are acknowledged with a ticket number within 48 hours and resolved
+                      within 30 days of receipt.{' '}
+                      <Link href="/disclaimers" className="text-peach hover:text-oat underline underline-offset-4">
+                        Full Details
+                      </Link>
+                    </p>
                   </OatSheet>
                 </div>
 
@@ -202,7 +205,7 @@ export default function ContactPage() {
                               onClick={() => {
                                 setSubmitted(false);
                                 setErrors({});
-                                setFormData({ name: '', email: '', message: '' });
+                                setFormData({ name: '', email: '', message: '', website: '' });
                               }}
                             >
                               Send Another Note
@@ -272,8 +275,21 @@ export default function ContactPage() {
                                 setFormData({ ...formData, message: e.target.value });
                                 if (errors.message) setErrors({ ...errors, message: '' });
                               }}
-                              placeholder="Ask about batch details or product enquiries…"
+                              placeholder="Ask about batch details, order support, or bulk enquiries…"
                             />
+
+                            <div className="sr-only" aria-hidden="true">
+                              <label htmlFor="contact-website">Leave this field blank</label>
+                              <input
+                                id="contact-website"
+                                name="website"
+                                type="text"
+                                tabIndex={-1}
+                                autoComplete="off"
+                                value={formData.website}
+                                onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+                              />
+                            </div>
 
                             <GlowButton
                               type="submit"
@@ -290,14 +306,15 @@ export default function ContactPage() {
                     </div>
                   </OatSheet>
 
-                  {/* Food & Nutrition Disclaimer */}
+                  {/* Food, Allergen & Glass Jar Disclaimer */}
                   <OatSheet tone="subtle" interactive={false} className="p-5 sm:p-6 text-xs text-sand space-y-2">
                     <h2 className="font-display text-lg font-medium text-oat flex items-center gap-2">
                       <AlertTriangle className="w-4 h-4 text-peach" aria-hidden="true" />
-                      <span>Food &amp; Nutrition Disclaimer</span>
+                      <span>Food, Allergen &amp; Glass Jar Disclaimers</span>
                     </h2>
                     <p className="leading-relaxed">{siteConfig.disclaimers.allergenGeneral}</p>
                     <p className="leading-relaxed">{siteConfig.disclaimers.nutritionIndicative}</p>
+                    <p className="leading-relaxed">{siteConfig.disclaimers.glassJarStorage}</p>
                     <p className="leading-relaxed">{siteConfig.disclaimers.healthAndMedical}</p>
                   </OatSheet>
                 </div>
@@ -314,11 +331,11 @@ export default function ContactPage() {
               <div className="lg:col-span-6 lg:col-start-4 relative">
                 <OatSheet tone="warm" className="relative z-10 p-8 sm:p-10 space-y-4">
                   <h2 className="font-display text-3xl sm:text-4xl font-medium text-oat leading-tight">
-                    Custom festive hampers &amp; pantry enquiries.
+                    Custom festive hampers &amp; pantry refills.
                   </h2>
                   <p className="text-sm sm:text-base text-apricot/95 leading-relaxed">
-                    For festive hampers, pantry refills, or bulk seasonal orders, share your
-                    preferred items above or write to {siteConfig.contactEmail}.
+                    For festive glass-jar hampers, pantry refills, or bulk seasonal orders, share
+                    your preferred items above or write to {siteConfig.contactEmail}.
                   </p>
                   <div className="pt-2">
                     <GlowButton href="/shop" variant="secondary">

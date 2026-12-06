@@ -15,6 +15,7 @@ import { GlowButton } from '@/components/ui/GlowButton';
 import { GlowInput } from '@/components/ui/GlowInput';
 import { FadeInSection } from '@/components/motion/FadeInSection';
 import { OatSheet } from '@/components/editorial/OatSheet';
+import { PageBackgroundSet } from '@/components/editorial/PageBackgroundSet';
 import { Doodle } from '@/components/doodles';
 import { MOTION_SPRING } from '@/lib/motion/tokens';
 import { useInteractiveCapabilities } from '@/lib/motion/useInteractiveCapabilities';
@@ -23,8 +24,9 @@ export function CheckoutClient() {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const { items, getSubtotalInr, getShippingFeeInr, getGrandTotalInr, clearCart } = useCartStore();
-  const { user } = useAuth();
+  useAuth();
   const { prefersReducedMotion } = useInteractiveCapabilities();
+  const idempotencyKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     void useCartStore.persist.rehydrate();
@@ -70,17 +72,25 @@ export function CheckoutClient() {
     setLoading(true);
     setSubmitError(null);
     try {
+      if (!idempotencyKeyRef.current) {
+        idempotencyKeyRef.current =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      }
+
+      const clientItems = items.map((i) => ({
+        productId: i.product.id,
+        variantId: i.variant.id,
+        quantity: i.quantity,
+      }));
+
       const res = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...formData,
-          items: items.map((i) => ({
-            productId: i.product.id,
-            variantId: i.variant.id,
-            quantity: i.quantity,
-            priceInr: i.variant.priceInr,
-          })),
+          items: clientItems,
         }),
       });
 
@@ -98,7 +108,6 @@ export function CheckoutClient() {
       }
 
       const order = await createOrder({
-        userId: user?.uid || null,
         customerName: formData.name.trim(),
         email: formData.email.trim(),
         phone: formData.phone.trim(),
@@ -107,19 +116,17 @@ export function CheckoutClient() {
         pincode: formData.pincode.trim(),
         state: formData.state.trim(),
         paymentMethod: formData.paymentMethod,
-        items: items.map((i) => ({
-          productId: i.product.id,
-          variantId: i.variant.id,
-          quantity: i.quantity,
-          priceInr: i.variant.priceInr,
-        })),
-        totalInr: grandTotal,
+        idempotencyKey: idempotencyKeyRef.current,
+        items: clientItems,
       });
 
+      idempotencyKeyRef.current = null;
       clearCart();
-      const totalQuery = grandTotal !== null ? `&total=${grandTotal}` : '';
+      const authoritTotal = order.totalInr ?? grandTotal;
+      const totalQuery = authoritTotal !== null ? `&total=${authoritTotal}` : '';
       router.push(`/order-success?orderId=${order.orderId}${totalQuery}`);
     } catch (err) {
+      idempotencyKeyRef.current = null;
       setSubmitError(
         err instanceof Error
           ? err.message
@@ -131,36 +138,59 @@ export function CheckoutClient() {
 
   if (items.length === 0) {
     return (
-      <div className="min-h-[100dvh] bg-navy text-oat pt-24 sm:pt-32 pb-24 px-4 flex items-center">
-        <OatSheet tone="subtle" className="max-w-md mx-auto w-full p-10 text-center">
-          <div className="w-14 h-14 mx-auto mb-4 rounded-[6px] bg-oat/10 border border-white/25 flex items-center justify-center">
-            <ShoppingBag className="w-7 h-7 text-peach" aria-hidden="true" />
-          </div>
-          <h1 className="font-display text-3xl font-medium text-oat mb-2">
-            No items to checkout
-          </h1>
-          <p className="text-sm text-apricot/90 mb-6">
-            Your harvest bag is currently empty. Explore our collection first.
-          </p>
-          <GlowButton href="/shop" variant="cta" magnetic>
-            Explore Collection
-          </GlowButton>
-        </OatSheet>
-      </div>
+      <PageBackgroundSet
+        page="signature"
+        chapters={[
+          {
+            id: 'checkout-empty-01',
+            chapterNumber: '01',
+            chapterLabel: 'Checkout',
+            compact: true,
+            content: (
+              <div className="py-12 flex items-center justify-center">
+                <OatSheet tone="medium" className="max-w-md mx-auto w-full p-10 text-center">
+                  <div className="w-14 h-14 mx-auto mb-4 rounded-[6px] bg-oat/10 border border-white/25 flex items-center justify-center">
+                    <ShoppingBag className="w-7 h-7 text-peach" aria-hidden="true" />
+                  </div>
+                  <h1 className="font-display text-3xl font-medium text-oat mb-2">
+                    No items to checkout
+                  </h1>
+                  <p className="text-sm text-apricot/90 mb-6">
+                    Your harvest bag is currently empty. Explore our collection first.
+                  </p>
+                  <GlowButton href="/shop" variant="cta" magnetic>
+                    Explore Collection
+                  </GlowButton>
+                </OatSheet>
+              </div>
+            ),
+          },
+        ]}
+      />
     );
   }
 
   return (
-    <div className="min-h-[100dvh] bg-navy text-oat pt-24 sm:pt-32 pb-24">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <FadeInSection className="mb-8">
-          <span className="font-ui-label text-[11px] text-peach block mb-1.5">
-            Order Review
-          </span>
-          <h1 className="font-display text-4xl text-oat font-medium">
-            {showPrices ? 'Express Checkout' : 'Order & Batch Enquiry'}
-          </h1>
-        </FadeInSection>
+    <PageBackgroundSet
+      page="signature"
+      chapters={[
+        {
+          id: 'checkout-01',
+          chapterNumber: '01',
+          chapterLabel: 'Express Checkout',
+          compact: true,
+          content: (
+            <div className="max-w-6xl mx-auto">
+              <FadeInSection className="mb-8">
+                <OatSheet tone="subtle" interactive={false} className="inline-block px-5 py-4">
+                  <span className="font-ui-label text-[11px] text-peach block mb-1">
+                    Order Review
+                  </span>
+                  <h1 className="font-display text-4xl text-oat font-medium">
+                    {showPrices ? 'Express Checkout' : 'Order & Batch Enquiry'}
+                  </h1>
+                </OatSheet>
+              </FadeInSection>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-7">
@@ -289,7 +319,9 @@ export function CheckoutClient() {
                         aria-invalid={Boolean(errors.state)}
                         onChange={(e) => {
                           setFormData({ ...formData, state: e.target.value });
-                          if (errors.state) setErrors({ ...errors, state: '' });
+                          if (errors.state || errors.paymentMethod) {
+                            setErrors({ ...errors, state: '', paymentMethod: '' });
+                          }
                         }}
                         className={`w-full rounded-[6px] border px-3 py-2.5 text-xs bg-[#141C2B]/85 text-oat cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oat ${
                           errors.state ? 'border-peach' : 'border-white/30'
@@ -339,11 +371,27 @@ export function CheckoutClient() {
                 </h2>
                 <div className="space-y-3">
                   {[
-                    { id: 'upi', label: 'UPI', desc: 'Instant UPI transfer once confirmed' },
-                    { id: 'card', label: 'Credit or Debit Card', desc: 'Domestic & international cards' },
-                    { id: 'cod', label: 'Cash on Delivery', desc: 'Subject to PIN code eligibility' },
+                    {
+                      id: 'upi',
+                      label: 'UPI (via Razorpay)',
+                      desc: 'Instant payment via UPI apps, Google Pay, PhonePe, or Paytm',
+                    },
+                    {
+                      id: 'card',
+                      label: 'Cards, Net Banking & Digital Wallets (via Razorpay)',
+                      desc: 'Credit cards, debit cards, net banking, and digital wallets',
+                    },
+                    {
+                      id: 'cod',
+                      label: 'Cash on Delivery (Delhi Only)',
+                      desc: 'Available for Delhi delivery addresses only (₹20 handling fee on ₹499+, ₹99 below ₹499)',
+                    },
                   ].map((m) => {
                     const selected = formData.paymentMethod === m.id;
+                    const codDisabledForState =
+                      m.id === 'cod' &&
+                      formData.state.trim() !== '' &&
+                      formData.state.trim().toLowerCase() !== 'delhi';
                     return (
                       <motion.label
                         key={m.id}
@@ -353,13 +401,16 @@ export function CheckoutClient() {
                           selected
                             ? 'border-flame bg-oat/[0.18]'
                             : 'border-white/25 bg-oat/[0.08] hover:border-apricot/55'
-                        }`}
+                        } ${codDisabledForState ? 'opacity-65' : ''}`}
                       >
                         <input
                           type="radio"
-                          name="payment"
+                          name="paymentMethod"
                           checked={selected}
-                          onChange={() => setFormData({ ...formData, paymentMethod: m.id })}
+                          onChange={() => {
+                            setFormData({ ...formData, paymentMethod: m.id });
+                            if (errors.paymentMethod) setErrors({ ...errors, paymentMethod: '' });
+                          }}
                           className="mt-1 accent-flame cursor-pointer"
                         />
                         <div>
@@ -370,6 +421,11 @@ export function CheckoutClient() {
                     );
                   })}
                 </div>
+                {errors.paymentMethod && (
+                  <p role="alert" className="text-peach text-[11px] font-medium mt-3">
+                    {errors.paymentMethod}
+                  </p>
+                )}
               </OatSheet>
 
               {submitError && (
@@ -473,7 +529,10 @@ export function CheckoutClient() {
             </OatSheet>
           </div>
         </div>
-      </div>
-    </div>
+            </div>
+          ),
+        },
+      ]}
+    />
   );
 }

@@ -11,7 +11,6 @@ import {
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 
 export interface OrderInput {
-  userId?: string | null;
   customerName: string;
   email: string;
   phone: string;
@@ -20,13 +19,12 @@ export interface OrderInput {
   pincode: string;
   state: string;
   paymentMethod: string;
+  idempotencyKey?: string;
   items: Array<{
     productId: string;
     variantId: string;
     quantity: number;
-    priceInr: number | null;
   }>;
-  totalInr: number | null;
 }
 
 export interface OrderResult {
@@ -34,6 +32,7 @@ export interface OrderResult {
   success: boolean;
   timestamp: string;
   trackingNumber: string;
+  totalInr?: number | null;
 }
 
 export async function getProducts(): Promise<Product[]> {
@@ -97,37 +96,47 @@ export async function checkPincodeDelivery(
 }
 
 export async function createOrder(input: OrderInput): Promise<OrderResult> {
+  if (isSupabaseConfigured && input.items.length > 0) {
+    const serverOrder = await recordOrderAndSubtractStock(
+      {
+        name: input.customerName,
+        email: input.email,
+        phone: input.phone,
+        address: input.address,
+        city: input.city,
+        state: input.state,
+        pincode: input.pincode,
+        paymentMethod: input.paymentMethod,
+        items: input.items.map((item) => ({
+          productId: item.productId,
+          variantId: item.variantId,
+          quantity: item.quantity,
+        })),
+      },
+      { idempotencyKey: input.idempotencyKey }
+    );
+    if (serverOrder) {
+      return {
+        orderId: serverOrder.orderId,
+        success: true,
+        timestamp: serverOrder.createdAt,
+        trackingNumber: serverOrder.trackingNumber,
+        totalInr: serverOrder.totalInr,
+      };
+    }
+  }
+
   const randomSuffix = Math.floor(100000 + Math.random() * 900000);
   const orderId = `YAG-${input.items.length > 0 ? randomSuffix : '000000'}`;
   const trackingNumber = `EXP-IN-${randomSuffix}`;
   const timestamp = new Date().toISOString();
-
-  if (isSupabaseConfigured && input.items.length > 0) {
-    await recordOrderAndSubtractStock({
-      orderId,
-      trackingNumber,
-      userId: input.userId || null,
-      customerName: input.customerName,
-      email: input.email,
-      phone: input.phone,
-      address: input.address,
-      city: input.city,
-      pincode: input.pincode,
-      state: input.state,
-      paymentMethod: input.paymentMethod,
-      items: input.items,
-      totalInr: input.totalInr,
-      status: 'confirmed',
-      createdAt: timestamp,
-    });
-  } else {
-    await new Promise((res) => setTimeout(res, 350));
-  }
+  await new Promise((res) => setTimeout(res, 350));
 
   return {
     orderId,
     success: true,
     timestamp,
     trackingNumber,
+    totalInr: null,
   };
 }

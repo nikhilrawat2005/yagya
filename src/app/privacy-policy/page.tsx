@@ -1,68 +1,91 @@
 import type { Metadata } from 'next';
-import { DraftPolicyPage } from '@/components/legal/DraftPolicyPage';
+import { LegalPolicyPage } from '@/components/legal/LegalPolicyPage';
 import { siteConfig } from '@/config/site';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy (Draft)',
-  description: `Draft DPDP Act, 2023 privacy policy for ${siteConfig.brandName}.`,
+  title: 'Privacy Policy',
+  description: `Privacy Policy for ${siteConfig.brandName} (${siteConfig.siteUrl}) under the Information Technology Act, 2000 and DPDP Act, 2023.`,
 };
 
 export default function PrivacyPolicyPage() {
-  const legalEntity = siteConfig.legalEntityName ?? '{{LEGAL_ENTITY_NAME}}';
-  const registeredAddress = siteConfig.registeredAddress ?? '{{REGISTERED_ADDRESS}}';
-  const grievanceName = siteConfig.grievanceOfficer.name ?? '{{GRIEVANCE_OFFICER_NAME}}';
-  const grievanceDesignation =
-    siteConfig.grievanceOfficer.designation ?? '{{GRIEVANCE_OFFICER_DESIGNATION}}';
-  const grievanceEmail = siteConfig.grievanceOfficer.email ?? '{{GRIEVANCE_OFFICER_EMAIL}}';
-  const grievancePhone = siteConfig.grievanceOfficer.phone ?? '{{GRIEVANCE_OFFICER_PHONE}}';
-
   return (
-    <DraftPolicyPage
-      eyebrow="Legal & Compliance Draft · DPDP Act, 2023"
+    <LegalPolicyPage
+      backgroundPage="privacy"
+      eyebrow="Legal & Compliance · DPDP Act, 2023"
       title="Privacy Policy"
-      subtitle={`Structured for India's Digital Personal Data Protection (DPDP) Act, 2023 for ${siteConfig.brandName}.`}
+      subtitle="How YAGYA collects, uses, stores, and safeguards your personal data when you visit our Website or purchase our superfoods, dry fruits, nuts, seeds, and dried berries."
       sections={[
         {
-          title: '1. Data Fiduciary Identity',
+          title: 'Overview & Statutory Framework',
           paragraphs: [
-            `This website (${siteConfig.siteUrl}) and storefront for ${siteConfig.brandName} are operated by ${legalEntity} ("Data Fiduciary"), having its registered office at ${registeredAddress}.`,
-            `For privacy notices and personal data requests, you can write to ${siteConfig.contactEmail} or call ${siteConfig.contactPhone}.`,
+            `In this policy, "YAGYA", "we", "us", and "our" mean ${siteConfig.legalEntityName}, operating ${siteConfig.siteUrl}/ from ${siteConfig.registeredAddress} (GSTIN: ${siteConfig.gstin}).`,
+            'YAGYA values your trust and is committed to protecting your personal data. This Privacy Policy is published in line with the Information Technology Act, 2000, the Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011, the Digital Personal Data Protection Act, 2023 (DPDP Act), and the rules made under them.',
           ],
         },
         {
-          title: '2. Personal Data Collected & Purpose',
-          paragraphs: [
-            'We collect only personal data strictly necessary for specified, lawful purposes with your clear consent:',
-          ],
+          title: '1.1 Information We Collect',
+          paragraphs: [],
           bullets: [
-            'Account & Identity Data: Name, email address, and optional contact details provided when creating an account or signing in.',
-            'Order & Delivery Data: Recipient name, mobile number, delivery street address, city, state, and PIN code required to process and dispatch orders.',
-            'Support & Enquiry Data: Messages and contact details submitted through our Contact form.',
+            'Personal and contact information: full name, billing address, shipping address, email address, and mobile number.',
+            'Order and transaction details: products purchased, order history, delivery preferences, and communication records.',
+            'Payment information: payments are processed through Razorpay, a PCI-DSS compliant third-party payment gateway. We do not store your complete card number, CVV, or UPI PIN on our servers.',
+            'Technical and usage data: IP address, browser type, device details, pages viewed, and cookies used to improve site speed and user experience.',
           ],
         },
         {
-          title: '3. Data Retention',
-          paragraphs: [
-            'Personal data is retained only for {{DATA_RETENTION_PERIOD}} or as required under applicable Indian tax, accounting, and food-safety record-keeping laws, after which it is securely erased or anonymized.',
-          ],
-        },
-        {
-          title: '4. Your Rights as a Data Principal (DPDP Act, 2023)',
-          paragraphs: [
-            'Subject to applicable Indian law, you have the right to:',
-          ],
+          title: '1.2 How We Use Your Information',
+          paragraphs: [],
           bullets: [
-            'Request a summary of personal data processed by us and the identities of any data processors.',
-            'Request correction, completion, or updating of inaccurate or incomplete personal data.',
-            'Request erasure of personal data no longer necessary for the specified purpose.',
-            'Withdraw consent for non-essential processing at any time.',
-            'Seek grievance redressal and nominate another individual to exercise rights on your behalf.',
+            'Processing, packing, shipping, and delivering your orders.',
+            'Sending order confirmations, tax invoices, tracking links, and delivery updates by email, SMS, or WhatsApp.',
+            'Handling customer support queries, replacements, and refund requests.',
+            'Detecting fraud, verifying Cash on Delivery (COD) orders, and keeping the Website secure.',
+            'Sending promotional offers, seasonal alerts, or newsletters only where you have opted in, with the option to unsubscribe at any time.',
           ],
         },
         {
-          title: '5. Grievance Officer',
+          title: '1.3 Sharing of Information',
+          paragraphs: ['We do not sell or rent your personal information. We share necessary data only with:'],
+          bullets: [
+            'Logistics and courier partners to pick up, ship, and deliver your orders.',
+            'Payment gateway (Razorpay) and banking partners to authenticate and settle payments or refunds.',
+            'Technology and analytics providers for website hosting, email/SMS notifications, and performance monitoring.',
+            'Legal and regulatory authorities when required by applicable Indian law, court order, or government regulation.',
+          ],
+        },
+        {
+          title: '1.4 Cookies and Tracking Technologies',
           paragraphs: [
-            `In accordance with Indian e-commerce and data protection requirements, you may contact the Grievance Officer: ${grievanceName} (${grievanceDesignation}) at ${grievanceEmail} or ${grievancePhone}.`,
+            'The Website uses cookies to keep items in your cart, remember your preferences, and analyse site traffic. You may disable cookies in your browser settings, though some checkout features may not work properly without them.',
+          ],
+        },
+        {
+          title: '1.5 Data Security and Retention',
+          paragraphs: [
+            'We use reasonable administrative, technical, and physical safeguards, including SSL/HTTPS encryption, to protect your data against unauthorised access or misuse. We keep personal data only as long as needed to fulfil orders, resolve disputes, and meet Indian tax, accounting, and legal obligations.',
+          ],
+        },
+        {
+          title: '1.6 Your Rights Under Indian Law',
+          paragraphs: ['Subject to the DPDP Act, 2023, you have the right to:'],
+          bullets: [
+            'Ask for a summary of the personal data we hold about you.',
+            'Ask for correction, updating, or completion of inaccurate personal data.',
+            'Ask for erasure of your personal data (subject to legal retention requirements).',
+            'Withdraw consent for marketing communications at any time.',
+            'Raise a grievance with our Grievance Officer (see Contact & Grievance Details).',
+          ],
+        },
+        {
+          title: '1.7 Children’s Privacy',
+          paragraphs: [
+            'We do not knowingly collect personal data from minors without verifiable consent from a parent or guardian.',
+          ],
+        },
+        {
+          title: '1.8 Policy Updates',
+          paragraphs: [
+            'We may update this Privacy Policy from time to time to reflect legal or operational changes. The revised version will be posted on this page with an updated effective date.',
           ],
         },
       ]}

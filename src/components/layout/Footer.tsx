@@ -8,19 +8,22 @@ import { ASSETS } from '@/lib/assets';
 import { ProductImageWithFallback } from '@/components/ui/ProductImageWithFallback';
 
 const CATEGORY_LINKS: Record<string, string> = {
+  nuts: '/nuts',
+  'roasted-gourmet-almonds': '/shop?category=roasted-gourmet-almonds',
+  'roasted-gourmet-cashews': '/shop?category=roasted-gourmet-cashews',
+  'flavoured-makhana': '/makhana',
+  'dried-fruits': '/dry-fruits',
   'seeds-and-grains': '/seeds',
   berries: '/berries',
-  'dried-fruits': '/dry-fruits',
-  nuts: '/nuts',
-  'flavoured-makhana': '/makhana',
-  mixture: '/shop?category=mixture',
 };
 
 const POLICY_LINKS = [
-  { href: '/privacy-policy', label: 'Privacy Policy (Draft)' },
-  { href: '/terms-and-conditions', label: 'Terms & Conditions (Draft)' },
-  { href: '/refund-return-cancellation-policy', label: 'Refund & Cancellation (Draft)' },
-  { href: '/shipping-policy', label: 'Shipping Policy (Draft)' },
+  { href: '/privacy-policy', label: 'Privacy Policy' },
+  { href: '/terms-and-conditions', label: 'Terms & Conditions' },
+  { href: '/refund-return-cancellation-policy', label: 'Refund & Cancellation' },
+  { href: '/shipping-policy', label: 'Shipping Policy' },
+  { href: '/delivery-policy', label: 'Delivery Policy' },
+  { href: '/disclaimers', label: 'Disclaimers & Grievance' },
 ] as const;
 
 export function Footer() {
@@ -28,7 +31,7 @@ export function Footer() {
     { href: '/about', label: 'Our Story' },
     { href: '/shop', label: 'Shop All' },
     ...(siteConfig.featureFlags.showJournal ? [{ href: '/journal', label: 'Journal' }] : []),
-    { href: '/contact', label: 'Contact' },
+    { href: '/contact', label: 'Contact & Grievance' },
   ];
 
   return (
@@ -66,19 +69,19 @@ export function Footer() {
               {siteConfig.description}
             </p>
             {siteConfig.legalEntityName && (
-              <p className="text-[11px] text-sand/80">{siteConfig.legalEntityName}</p>
-            )}
-            {siteConfig.fssaiLicenseNo && (
-              <p className="text-[11px] text-sand/80">FSSAI: {siteConfig.fssaiLicenseNo}</p>
+              <p className="text-[11px] text-sand/85">{siteConfig.legalEntityName}</p>
             )}
             {siteConfig.gstin && (
-              <p className="text-[11px] text-sand/80">GSTIN: {siteConfig.gstin}</p>
+              <p className="text-[11px] text-sand/85">GSTIN: {siteConfig.gstin}</p>
+            )}
+            {siteConfig.fssaiLicenseNo && (
+              <p className="text-[11px] text-sand/85">FSSAI: {siteConfig.fssaiLicenseNo}</p>
             )}
           </div>
 
           {/* Shop Categories */}
           <nav aria-label="Shop categories" className="lg:col-span-2 space-y-3">
-            <h2 className="font-ui-label text-[10px] text-peach">Shop Categories</h2>
+            <h2 className="font-ui-label text-[10px] text-peach">Our Range</h2>
             <ul className="space-y-2 text-xs">
               {categories.map((cat) => (
                 <li key={cat.id}>
@@ -167,7 +170,7 @@ export function Footer() {
             {siteConfig.disclaimers.healthAndMedical}
           </p>
           <span className="whitespace-nowrap shrink-0">
-            © {new Date().getFullYear()} {siteConfig.brandName}
+            © {new Date().getFullYear()} {siteConfig.legalEntityName}
           </span>
         </div>
       </div>

@@ -14,21 +14,21 @@ export default async function NutsPage() {
       config={{
         pageKey: 'nuts',
         categorySlug: 'nuts',
-        eyebrow: 'Whole Nuts',
+        eyebrow: 'Whole Nuts · 6 Varieties',
         titleLead: 'Whole Pantry',
         titleAccent: 'Nuts',
         introBody:
-          'Buttery pine nuts (chilgoza), crisp whole almonds, creamy whole cashews, and aromatic hazelnuts suited for soaking, pan-roasting, and culinary prep.',
-        originTag: 'Whole Nuts',
-        harvestTitle: 'Crisp kernels for daily kitchens.',
+          'Buttery pecan halves, premium Afghan pista, wild Himalayan pine nuts (chilgoza), Afghan Mamra almonds, jumbo coastal cashews, and South African macadamia nuts sealed in airtight glass jars.',
+        originTag: 'Direct Origin Sourcing',
+        harvestTitle: 'Crisp kernels from heritage orchards.',
         harvestBody:
-          'Whole nuts selected for clean crunch and natural nutty aroma, ready for morning soaking, trail mixes, festive cooking, and spreads.',
-        craftTitle: 'Roast, blend, or snack whole.',
+          'Hand-sorted for size, colour, and wholeness without mineral oil glazing or chemical bleaching, every jar protects delicate natural nut oils.',
+        craftTitle: 'Raw richness or small-batch roasted.',
         craftBody:
-          'Lightly warm pine nuts or hazelnuts in a dry skillet, soak almonds overnight, or blend cashews into rich culinary gravies.',
-        promiseTitle: 'Flexible pack weights.',
+          'Enjoy raw straight from the glass jar, soak Mamra almonds overnight, or explore our Roasted Gourmet Almonds and Roasted Gourmet Cashews in the full shop.',
+        promiseTitle: 'Signature airtight glass jars.',
         promiseBody:
-          'Available across 100g, 200g, and 500g pack sizes to match weekly or monthly pantry needs.',
+          'Packed in reusable food-grade glass jars that keep out moisture and odour. Refrigerate oil-rich nuts like pecans, macadamia, and pine nuts during peak summer.',
         charcoalDoodle: 'olive',
         accentDoodle: 'leaf',
         products,

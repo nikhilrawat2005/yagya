@@ -2,6 +2,12 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { verifyAdminRequest } from '@/lib/firebase/verifyToken';
 import {
+  rateLimitExceededResponse,
+  safeJsonError,
+  verifySameOrigin,
+} from '@/lib/security/http';
+import { checkRateLimit } from '@/lib/security/rateLimit';
+import {
   extractSupabaseStoragePath,
   getSupabaseAdminClient,
   getSupabaseBucketName,
@@ -25,7 +31,52 @@ function sanitizeSlugSegment(value: string): string {
   return cleaned || 'harvest';
 }
 
-export async function GET() {
+/**
+ * Inspects file magic bytes so spoofed Content-Type headers (.svg/.html/.js disguised as image/webp)
+ * are rejected at the server boundary.
+ */
+function hasValidImageMagicBytes(buf: Buffer, declaredMime: string): boolean {
+  const mime = declaredMime.toLowerCase();
+  if (mime === 'image/png') {
+    return (
+      buf.length >= 8 &&
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47 &&
+      buf[4] === 0x0d &&
+      buf[5] === 0x0a &&
+      buf[6] === 0x1a &&
+      buf[7] === 0x0a
+    );
+  }
+  if (mime === 'image/jpeg') {
+    return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (mime === 'image/webp') {
+    return (
+      buf.length >= 12 &&
+      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buf.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  if (mime === 'image/avif') {
+    return (
+      buf.length >= 12 &&
+      buf.subarray(4, 8).toString('ascii') === 'ftyp' &&
+      (buf.subarray(8, 12).toString('ascii') === 'avif' ||
+        buf.subarray(8, 12).toString('ascii') === 'avis')
+    );
+  }
+  return false;
+}
+
+export async function GET(request: Request) {
+  const authResult = await verifyAdminRequest(request);
+  if (!authResult.ok) {
+    return safeJsonError(authResult.status, authResult.message);
+  }
+
   return NextResponse.json({
     configured: isSupabaseAdminConfigured(),
     bucket: getSupabaseBucketName(),
@@ -33,24 +84,27 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return safeJsonError(403, 'Forbidden cross-origin request.');
+  }
+
   const authResult = await verifyAdminRequest(request);
   if (!authResult.ok) {
-    return NextResponse.json(
-      { ok: false, message: authResult.message },
-      { status: authResult.status }
-    );
+    return safeJsonError(authResult.status, authResult.message);
+  }
+
+  const rl = await checkRateLimit(`upload:${authResult.uid}`, {
+    id: 'admin_upload',
+    limit: 30,
+    windowSeconds: 15 * 60,
+  });
+  if (!rl.allowed) {
+    return rateLimitExceededResponse(rl.retryAfterSeconds);
   }
 
   const supabase = getSupabaseAdminClient();
   if (!supabase) {
-    return NextResponse.json(
-      {
-        ok: false,
-        message:
-          'Supabase Storage is not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local.',
-      },
-      { status: 503 }
-    );
+    return safeJsonError(503, 'Storage service is temporarily unavailable.');
   }
 
   try {
@@ -60,17 +114,11 @@ export async function POST(request: Request) {
     const slugEntry = String(formData.get('slug') ?? '').trim();
 
     if (!(fileEntry instanceof File)) {
-      return NextResponse.json(
-        { ok: false, message: 'No image file was provided.' },
-        { status: 400 }
-      );
+      return safeJsonError(400, 'No image file was provided.');
     }
 
     if (!ALLOWED_FOLDERS.has(folderEntry)) {
-      return NextResponse.json(
-        { ok: false, message: 'Invalid storage folder.' },
-        { status: 400 }
-      );
+      return safeJsonError(400, 'Invalid storage folder.');
     }
 
     if (
@@ -78,40 +126,35 @@ export async function POST(request: Request) {
         fileEntry.type as (typeof ALLOWED_IMAGE_MIME_TYPES)[number]
       )
     ) {
-      return NextResponse.json(
-        {
-          ok: false,
-          message: 'Unsupported image format. Allowed formats: WebP, JPG, PNG, AVIF.',
-        },
-        { status: 400 }
+      return safeJsonError(
+        400,
+        'Unsupported image format. Allowed formats: WebP, JPG, PNG, AVIF.'
       );
     }
 
     if (fileEntry.size <= 0 || fileEntry.size > MAX_IMAGE_BYTES) {
-      return NextResponse.json(
-        {
-          ok: false,
-          message: 'Image file must be non-empty and 5 MB or smaller.',
-        },
-        { status: 400 }
-      );
+      return safeJsonError(400, 'Image file must be non-empty and 5 MB or smaller.');
     }
 
     const ext = getImageExtension(fileEntry.type);
     if (!ext) {
-      return NextResponse.json(
-        { ok: false, message: 'Unable to determine image file extension.' },
-        { status: 400 }
+      return safeJsonError(400, 'Unable to determine image file extension.');
+    }
+
+    const arrayBuffer = await fileEntry.arrayBuffer();
+    const fileBuffer = Buffer.from(arrayBuffer);
+
+    if (!hasValidImageMagicBytes(fileBuffer, fileEntry.type)) {
+      return safeJsonError(
+        400,
+        'File contents do not match the declared image format.'
       );
     }
 
     const baseName = sanitizeSlugSegment(slugEntry || fileEntry.name.replace(/\.[^.]+$/, ''));
-    const uniqueId = crypto.randomBytes(4).toString('hex');
-    const storagePath = `${folderEntry}/${baseName}-${Date.now()}-${uniqueId}.${ext}`;
+    const uniqueUuid = crypto.randomUUID();
+    const storagePath = `${folderEntry}/${baseName}-${uniqueUuid}.${ext}`;
     const bucket = getSupabaseBucketName();
-
-    const arrayBuffer = await fileEntry.arrayBuffer();
-    const fileBuffer = Buffer.from(arrayBuffer);
 
     const uploadOptions = {
       contentType: fileEntry.type,
@@ -123,7 +166,6 @@ export async function POST(request: Request) {
       .from(bucket)
       .upload(storagePath, fileBuffer, uploadOptions);
 
-    // Auto-provision the public product media bucket if it has not been created yet
     if (uploadError && /bucket.*not found/i.test(uploadError.message)) {
       const { error: bucketError } = await supabase.storage.createBucket(bucket, {
         public: true,
@@ -139,10 +181,7 @@ export async function POST(request: Request) {
     }
 
     if (uploadError) {
-      return NextResponse.json(
-        { ok: false, message: uploadError.message },
-        { status: 500 }
-      );
+      return safeJsonError(500, 'Unable to upload image to storage.', uploadError);
     }
 
     const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(storagePath);
@@ -156,29 +195,24 @@ export async function POST(request: Request) {
       },
       { status: 201 }
     );
-  } catch {
-    return NextResponse.json(
-      { ok: false, message: 'Invalid multipart upload request.' },
-      { status: 400 }
-    );
+  } catch (err) {
+    return safeJsonError(400, 'Invalid multipart upload request.', err);
   }
 }
 
 export async function DELETE(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return safeJsonError(403, 'Forbidden cross-origin request.');
+  }
+
   const authResult = await verifyAdminRequest(request);
   if (!authResult.ok) {
-    return NextResponse.json(
-      { ok: false, message: authResult.message },
-      { status: authResult.status }
-    );
+    return safeJsonError(authResult.status, authResult.message);
   }
 
   const supabase = getSupabaseAdminClient();
   if (!supabase) {
-    return NextResponse.json(
-      { ok: false, message: 'Supabase Storage is not configured yet.' },
-      { status: 503 }
-    );
+    return safeJsonError(503, 'Storage service is temporarily unavailable.');
   }
 
   try {
@@ -187,25 +221,16 @@ export async function DELETE(request: Request) {
     const storagePath = extractSupabaseStoragePath(String(body?.pathOrUrl ?? ''), bucket);
 
     if (!storagePath || !storagePath.startsWith('products/')) {
-      return NextResponse.json(
-        { ok: false, message: 'Invalid Supabase Storage product image path.' },
-        { status: 400 }
-      );
+      return safeJsonError(400, 'Invalid Supabase Storage product image path.');
     }
 
     const { error } = await supabase.storage.from(bucket).remove([storagePath]);
     if (error) {
-      return NextResponse.json(
-        { ok: false, message: error.message },
-        { status: 500 }
-      );
+      return safeJsonError(500, 'Unable to delete image from storage.', error);
     }
 
     return NextResponse.json({ ok: true, path: storagePath });
-  } catch {
-    return NextResponse.json(
-      { ok: false, message: 'Invalid delete request payload.' },
-      { status: 400 }
-    );
+  } catch (err) {
+    return safeJsonError(400, 'Invalid delete request payload.', err);
   }
 }

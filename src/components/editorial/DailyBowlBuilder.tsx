@@ -26,7 +26,14 @@ export function DailyBowlBuilder({ products }: DailyBowlBuilderProps) {
     [active]
   );
   const crunchOptions = useMemo(
-    () => active.filter((p) => p.categorySlug === 'nuts' || p.categorySlug === 'flavoured-makhana'),
+    () =>
+      active.filter(
+        (p) =>
+          p.categorySlug === 'nuts' ||
+          p.categorySlug === 'roasted-gourmet-almonds' ||
+          p.categorySlug === 'roasted-gourmet-cashews' ||
+          p.categorySlug === 'flavoured-makhana'
+      ),
     [active]
   );
 
@@ -223,12 +230,12 @@ export function DailyBowlBuilder({ products }: DailyBowlBuilderProps) {
             {addedTrio ? (
               <>
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Added 3 Packs to Bag</span>
+                <span>Added 3 Jars to Bag</span>
               </>
             ) : (
               <>
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Add Trio (100g Packs) to Bag</span>
+                <span>Add Trio (100g Jars) to Bag</span>
               </>
             )}
           </GlowButton>

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { Product } from '@/data/products';
 import { verifyAdminRequest } from '@/lib/firebase/verifyToken';
+import { safeJsonError, verifySameOrigin } from '@/lib/security/http';
+import { sanitizeNoSqlKeys } from '@/lib/security/sanitize';
 import { getSupabaseAdminClient } from '@/lib/supabase/config';
 import {
   normalizeProduct,
@@ -8,34 +10,38 @@ import {
   productToProductRow,
   type ProductRow,
 } from '@/lib/supabase/mappers';
+import { adminProductSchema, zodErrorsToRecord } from '@/lib/validation/schemas';
 
 export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return safeJsonError(403, 'Forbidden cross-origin request.');
+  }
+
   const authResult = await verifyAdminRequest(request);
   if (!authResult.ok) {
-    return NextResponse.json(
-      { ok: false, message: authResult.message },
-      { status: authResult.status }
-    );
+    return safeJsonError(authResult.status, authResult.message);
   }
 
   const supabase = getSupabaseAdminClient();
   if (!supabase) {
-    return NextResponse.json(
-      { ok: false, message: 'Supabase database is not configured yet.' },
-      { status: 503 }
-    );
+    return safeJsonError(503, 'Database service is temporarily unavailable.');
   }
 
   try {
-    const body = (await request.json()) as { product?: Product };
-    if (!body?.product || !body.product.id || !body.product.slug || !body.product.name) {
+    const rawBody = sanitizeNoSqlKeys(await request.json()) as { product?: unknown };
+    const parsed = adminProductSchema.safeParse(rawBody?.product);
+    if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, message: 'Valid product payload with id, slug, and name is required.' },
+        {
+          ok: false,
+          errors: zodErrorsToRecord(parsed.error),
+          message: 'Invalid product payload.',
+        },
         { status: 400 }
       );
     }
 
-    const normalized = normalizeProduct(body.product);
+    const normalized = normalizeProduct(parsed.data as Product);
     const row = productToProductRow(normalized);
 
     const { data, error } = await supabase
@@ -45,20 +51,14 @@ export async function POST(request: Request) {
       .single();
 
     if (error || !data) {
-      return NextResponse.json(
-        { ok: false, message: error?.message || 'Unable to save product to Supabase.' },
-        { status: 500 }
-      );
+      return safeJsonError(500, 'Unable to save product to Supabase.', error);
     }
 
     return NextResponse.json({
       ok: true,
       product: productRowToProduct(data as ProductRow),
     });
-  } catch {
-    return NextResponse.json(
-      { ok: false, message: 'Invalid product request payload.' },
-      { status: 400 }
-    );
+  } catch (err) {
+    return safeJsonError(400, 'Invalid product request payload.', err);
   }
 }

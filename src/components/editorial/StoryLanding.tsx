@@ -47,12 +47,13 @@ const HOME_CHAPTERS: ReadonlyArray<ChapterDefinition> = [
 ];
 
 const CATEGORY_ROUTE_MAP: Record<string, string> = {
+  nuts: '/nuts',
+  'roasted-gourmet-almonds': '/shop?category=roasted-gourmet-almonds',
+  'roasted-gourmet-cashews': '/shop?category=roasted-gourmet-cashews',
+  'flavoured-makhana': '/makhana',
+  'dried-fruits': '/dry-fruits',
   'seeds-and-grains': '/seeds',
   berries: '/berries',
-  'dried-fruits': '/dry-fruits',
-  nuts: '/nuts',
-  'flavoured-makhana': '/makhana',
-  mixture: '/shop?category=mixture',
 };
 
 const DAILY_MOMENTS = [
@@ -217,15 +218,15 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
               <div className="pt-5 border-t border-white/15 grid grid-cols-3 gap-3 text-[11px] text-sand">
                 <div className="flex items-center gap-2">
                   <Sprout className="w-4 h-4 text-peach shrink-0" aria-hidden="true" />
-                  <span>Small-Batch Packed</span>
+                  <span>Direct Origin Sourcing</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <PackageCheck className="w-4 h-4 text-peach shrink-0" aria-hidden="true" />
-                  <span>Pantry Essentials</span>
+                  <span>Multi-Stage Handpicked</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-peach shrink-0" aria-hidden="true" />
-                  <span>Resealable Pouches</span>
+                  <span>Airtight Glass Jars</span>
                 </div>
               </div>
             </OatSheet>
@@ -323,9 +324,7 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
                   className="font-display text-3xl sm:text-4xl lg:text-[42px] font-medium tracking-tight text-oat mb-4"
                 />
                 <p className="text-sm sm:text-base text-sand leading-relaxed mb-6 max-w-2xl">
-                  From earthy alsi and plump kaddu seeds to tangy berries, whole tree nuts, and
-                  five seasoned makhana flavours, every pouch fits naturally into breakfast bowls,
-                  baking, and tea-time jars.
+                  From Afghan Mamra almonds, South African macadamia, and pecans to Ladakh sea buckthorn, roasted gourmet nuts, Mithila makhana, and super seeds, every jar fits naturally into breakfast bowls, baking, and tea-time snacking.
                 </p>
 
                 <div className="flex flex-wrap gap-2">
@@ -347,10 +346,10 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
                 <ul className="divide-y divide-white/15">
                   <li className="pb-3.5">
                     <h3 className="font-ui-label text-[10px] text-peach mb-1">
-                      Texture &amp; Crunch First
+                      Multi-Stage Handpicking
                     </h3>
                     <p className="text-xs sm:text-sm text-sand leading-relaxed">
-                      Sorted whole seeds, plump berries, and crisp lotus puffs sealed for everyday snacking.
+                      Every batch is manually graded for size, colour, and integrity in dust-free, food-grade cleanrooms without mineral oil glazing.
                     </p>
                   </li>
                   <li className="py-3.5">
@@ -358,15 +357,15 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
                       Transparent Ingredients
                     </h3>
                     <p className="text-xs sm:text-sm text-sand leading-relaxed">
-                      Zero added sugar on our documented seeds and sea buckthorn, and clear sugar disclosures on sweetened berries.
+                      Full per-100 g and per-serving nutrition tables across all 35 products, with clear ingredient and allergen declarations on every jar.
                     </p>
                   </li>
                   <li className="pt-3.5">
                     <h3 className="font-ui-label text-[10px] text-peach mb-1">
-                      100g to 500g Formats
+                      Reusable Airtight Glass Jars
                     </h3>
                     <p className="text-xs sm:text-sm text-sand leading-relaxed">
-                      Pick compact trial pouches or larger family refills for your weekly breakfast prep.
+                      Packed in food-grade glass jars that lock out moisture and odour, show the real harvest quality, and can be reused at home.
                     </p>
                   </li>
                 </ul>
@@ -450,9 +449,9 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
               />
 
               <p className="text-sm sm:text-base text-sand leading-relaxed mb-5">
-                Sea buckthorn berries stay 100% unsweetened with bold mountain tartness. Blueberries
-                and cranberries pair concentrated fruit with cane sugar and sunflower oil so they
-                stay soft and balanced in salads, oats, and baking.
+                Sea buckthorn, blackberries, blueberries, and raspberries stay 100% pure with zero
+                added sugar. Dried cranberries are gently infused with cane sugar and apple juice
+                concentrate for a balanced sweet-tart snap in salads, oats, and baking.
               </p>
 
               <div className="pt-4 border-t border-white/15 flex items-center justify-between gap-3">
@@ -582,16 +581,17 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
                   <div className="flex items-start gap-2.5">
                     <Award className="w-4 h-4 text-peach shrink-0 mt-0.5" aria-hidden="true" />
                     <div>
-                      <p className="text-xs font-semibold text-oat">Quality Standard</p>
-                      <p className="text-[11px] text-sand">Hygienic batch packing</p>
+                      <p className="text-xs font-semibold text-oat">Airtight Glass Jars</p>
+                      <p className="text-[11px] text-sand">Reusable, zero-plastic jars</p>
                     </div>
                   </div>
                   {siteConfig.operations.dispatchWindowText && (
                     <div className="flex items-start gap-2.5">
                       <Truck className="w-4 h-4 text-peach shrink-0 mt-0.5" aria-hidden="true" />
                       <div>
-                        <p className="text-xs font-semibold text-oat">
-                          {siteConfig.operations.dispatchWindowText}
+                        <p className="text-xs font-semibold text-oat">24-Hr Dispatch</p>
+                        <p className="text-[11px] text-sand">
+                          Free shipping on ₹{siteConfig.operations.freeShippingThresholdInr}+
                         </p>
                       </div>
                     </div>
@@ -601,6 +601,13 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
                     <div>
                       <p className="text-xs font-semibold text-oat">Direct Support</p>
                       <p className="text-[11px] text-sand">{siteConfig.contactEmail}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2.5">
+                    <ShieldCheck className="w-4 h-4 text-peach shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <p className="text-xs font-semibold text-oat">Clean-Room Packed</p>
+                      <p className="text-[11px] text-sand">No mineral oil or dyes</p>
                     </div>
                   </div>
                 </div>

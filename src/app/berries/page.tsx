@@ -3,7 +3,7 @@ import { getProductsByCategory } from '@/lib/services/productService';
 import { CategoryStoryPage } from '@/components/editorial/CategoryStoryPage';
 
 export const metadata: Metadata = {
-  title: 'Dried Berries',
+  title: 'Dry Berries',
 };
 
 export default async function BerriesPage() {
@@ -14,21 +14,21 @@ export default async function BerriesPage() {
       config={{
         pageKey: 'berries',
         categorySlug: 'berries',
-        eyebrow: 'Dried Berries',
+        eyebrow: 'Dry Berries · 5 Varieties',
         titleLead: 'Vibrant Dried',
         titleAccent: 'Berries',
         introBody:
-          'Whole dried sea buckthorn berries with zero added sugar alongside sweet-tart dried blueberries and ruby cranberries for everyday bowls, trail mixes, and baking.',
-        originTag: 'Dried Berries',
-        harvestTitle: 'Honest ingredient clarity.',
+          'Wild-harvested Ladakh sea buckthorn berries, dried blackberries, 100% pure dried blueberries, gently sweetened ruby cranberries, and fragrant dried raspberries.',
+        originTag: 'Dry Berries',
+        harvestTitle: 'Low-temp dehydrated without synthetic dyes.',
         harvestBody:
-          'Our Dried Sea Buckthorn Berries contain 100% berries with zero added sugar, while Dried Blueberries and Cranberries list cane sugar and sunflower oil openly on every page.',
-        craftTitle: 'Steep, blend, or snack straight.',
+          'Sea buckthorn, blackberries, blueberries, and raspberries carry zero added sugar, while our cranberries are lightly sweetened for a balanced sweet-tart snap.',
+        craftTitle: 'Steep, fold, or snack straight.',
         craftBody:
-          'Steep sea buckthorn in warm water for a tangy herbal infusion, or fold blueberries and cranberries into overnight oats, salads, and muffins.',
-        promiseTitle: 'Documented reference nutrition.',
+          'Steep sea buckthorn into herbal tea, crumble raspberries over chia pudding, or fold blueberries and cranberries into oatmeal, yogurt, and salads.',
+        promiseTitle: 'Sealed in rigid glass jars.',
         promiseBody:
-          'Explore 100g, 200g, and 500g formats, with Dried Blackberries and Dried Raspberries coming soon.',
+          'Airtight glass jars protect fragile berries from crushing and humidity so every berry stays vibrant and aromatic.',
         charcoalDoodle: 'blueberry',
         accentDoodle: 'berries',
         products,

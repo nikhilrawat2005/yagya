@@ -29,19 +29,20 @@ const STORY_CHAPTERS: ReadonlyArray<ChapterDefinition> = [
 ];
 
 const JOURNEY_STEPS = [
-  { id: 'step-soil', num: '01', title: 'Sourcing', sub: 'Partner farming communities', icon: Sprout },
-  { id: 'step-sort', num: '02', title: 'Clean Sort', sub: 'Hygienic batch cleaning', icon: ShieldCheck },
-  { id: 'step-seal', num: '03', title: 'Small-Batch Pack', sub: 'Resealable barrier pouches', icon: PackageCheck },
-  { id: 'step-bowl', num: '04', title: 'Morning Bowl', sub: 'Your daily offering', icon: Coffee },
+  { id: 'step-soil', num: '01', title: 'Direct Sourcing', sub: 'Mithila, Ladakh & heritage farms', icon: Sprout },
+  { id: 'step-sort', num: '02', title: 'Handpicking', sub: 'Multi-stage manual grading', icon: ShieldCheck },
+  { id: 'step-seal', num: '03', title: 'Glass Jars', sub: 'Airtight reusable food-grade jars', icon: PackageCheck },
+  { id: 'step-bowl', num: '04', title: 'Daily Ritual', sub: 'Your morning & evening offering', icon: Coffee },
 ] as const;
 
 const CATEGORY_LINKS: Record<string, string> = {
+  nuts: '/nuts',
+  'roasted-gourmet-almonds': '/shop?category=roasted-gourmet-almonds',
+  'roasted-gourmet-cashews': '/shop?category=roasted-gourmet-cashews',
+  'flavoured-makhana': '/makhana',
+  'dried-fruits': '/dry-fruits',
   'seeds-and-grains': '/seeds',
   berries: '/berries',
-  'dried-fruits': '/dry-fruits',
-  nuts: '/nuts',
-  'flavoured-makhana': '/makhana',
-  mixture: '/shop?category=mixture',
 };
 
 export function StoryJourney({ products, categories }: StoryJourneyProps) {
@@ -238,8 +239,8 @@ export function StoryJourney({ products, categories }: StoryJourneyProps) {
                             Direct From Partner Growers
                           </h3>
                           <p className="text-xs sm:text-sm text-sand leading-relaxed">
-                            Our documented seeds and berries are sourced from partner farming
-                            communities across key Indian growing regions.
+                            Harvested from native agricultural belts, including the Mithila wetlands,
+                            Ladakh’s high-altitude valleys, Afghan orchards, and heritage farms.
                           </p>
                         </div>
                       </div>
@@ -274,8 +275,8 @@ export function StoryJourney({ products, categories }: StoryJourneyProps) {
                             Cleaned &amp; Sorted Batches
                           </h3>
                           <p className="text-xs sm:text-sm text-sand leading-relaxed">
-                            Seeds and berries are cleaned to remove dust and chaff and packed under
-                            hygienic standards for everyday pantry use.
+                            Every batch is manually graded in dust-free, food-grade facilities with
+                            no mineral oil glazing, no synthetic colours, and no chemical preservatives.
                           </p>
                         </div>
                       </div>
@@ -302,15 +303,15 @@ export function StoryJourney({ products, categories }: StoryJourneyProps) {
                       <ul className="space-y-2.5 text-xs sm:text-sm text-oat">
                         <li className="flex items-center gap-2.5">
                           <Check className="w-4 h-4 text-sage shrink-0" aria-hidden="true" />
-                          <span>Indicative nutritional tables per 100 g &amp; per serve on documented items</span>
+                          <span>Complete per 100 g &amp; per-serving nutrition tables across all 35 products</span>
                         </li>
                         <li className="flex items-center gap-2.5">
                           <Check className="w-4 h-4 text-sage shrink-0" aria-hidden="true" />
-                          <span>Resealable packaging guidance to help keep moisture out</span>
+                          <span>Reusable airtight glass jars to keep moisture and odour out</span>
                         </li>
                         <li className="flex items-center gap-2.5">
                           <Check className="w-4 h-4 text-sage shrink-0" aria-hidden="true" />
-                          <span>Explicit ingredient and allergen notes where confirmed</span>
+                          <span>Explicit ingredient and allergen declarations on every jar</span>
                         </li>
                       </ul>
                     </OatSheet>
@@ -322,11 +323,11 @@ export function StoryJourney({ products, categories }: StoryJourneyProps) {
                       <ul className="space-y-2.5 text-xs sm:text-sm text-sand">
                         <li className="flex items-center gap-2.5">
                           <Check className="w-4 h-4 text-peach shrink-0" aria-hidden="true" />
-                          <span>Zero added sugar highlighted strictly on unsweetened seeds and sea buckthorn</span>
+                          <span>Zero added sugar across our whole nuts, roasted nuts, makhana, seeds, dry fruits, and 4 berry lines</span>
                         </li>
                         <li className="flex items-center gap-2.5">
                           <Check className="w-4 h-4 text-peach shrink-0" aria-hidden="true" />
-                          <span>Sweetened berries (Blueberries &amp; Cranberries) declare cane sugar and sunflower oil clearly</span>
+                          <span>Dried Cranberries openly declare cane sugar and apple juice concentrate</span>
                         </li>
                         <li className="flex items-center gap-2.5">
                           <Check className="w-4 h-4 text-peach shrink-0" aria-hidden="true" />

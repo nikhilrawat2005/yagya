@@ -1,12 +1,13 @@
 import { ASSETS } from '@/lib/assets';
 
 export type CategorySlug =
-  | 'seeds-and-grains'
-  | 'berries'
-  | 'dried-fruits'
   | 'nuts'
+  | 'roasted-gourmet-almonds'
+  | 'roasted-gourmet-cashews'
   | 'flavoured-makhana'
-  | 'mixture';
+  | 'dried-fruits'
+  | 'seeds-and-grains'
+  | 'berries';
 
 export interface Category {
   id: string;
@@ -19,51 +20,66 @@ export interface Category {
 
 export const categories: Category[] = [
   {
+    id: 'cat-nuts',
+    name: 'Nuts',
+    slug: 'nuts',
+    description:
+      'Pecan nuts, Afghan Mamra almonds, coastal cashews, Himalayan pine nuts, pistachios, and South African macadamia nuts sealed in airtight glass jars.',
+    originNote: 'Whole Nuts · 6 Varieties',
+    image: ASSETS.products.nuts.almonds,
+  },
+  {
+    id: 'cat-roasted-almonds',
+    name: 'Roasted Gourmet Almonds',
+    slug: 'roasted-gourmet-almonds',
+    description:
+      'Small-batch slow-roasted almonds seasoned with Himalayan black salt, freshly cracked Malabar black pepper, or fiery Peri Peri spices.',
+    originNote: 'Dry-Roasted · 3 Flavours',
+    image: ASSETS.products.nuts.blackPepperAlmonds,
+  },
+  {
+    id: 'cat-roasted-cashews',
+    name: 'Roasted Gourmet Cashews',
+    slug: 'roasted-gourmet-cashews',
+    description:
+      'Jumbo coastal cashews slow-roasted and tumbled in small batches with cracked black pepper, kala namak, garden mint, Peri Peri, or desi masala.',
+    originNote: 'Dry-Roasted · 5 Flavours',
+    image: ASSETS.products.nuts.blackPepperCashews,
+  },
+  {
+    id: 'cat-flavoured-makhana',
+    name: 'Fox Nuts (Makhana)',
+    slug: 'flavoured-makhana',
+    description:
+      'Extra-large 6-suta+ Mithila fox nuts in plain natural pops and five slow-roasted pantry seasonings.',
+    originNote: 'Mithila Harvest · 6 Varieties',
+    image: ASSETS.products.makhana.mintMakhana,
+  },
+  {
+    id: 'cat-dried-fruits',
+    name: 'Dry Fruits',
+    slug: 'dried-fruits',
+    description:
+      'Sun-dried Afghan anjeer figs, desert dates, tropical dried pineapple, and tangy-sweet dried kiwi slices.',
+    originNote: 'Orchard Harvest · 4 Varieties',
+    image: ASSETS.products.dryFruits.anjeer,
+  },
+  {
     id: 'cat-seeds-grains',
-    name: 'Seeds & Grains',
+    name: 'Super Seeds',
     slug: 'seeds-and-grains',
-    description: 'Whole farm seeds cleaned and packed in small batches.',
-    originNote: 'Seeds & Grains',
+    description:
+      'Whole flax, chia, pumpkin, sunflower, amaranth (rajgira), and halim (garden cress) seeds multi-stage cleaned for daily nutrition.',
+    originNote: 'Super Seeds · 6 Varieties',
     image: ASSETS.products.seeds.flaxSeeds,
   },
   {
     id: 'cat-berries',
-    name: 'Berries',
+    name: 'Dry Berries',
     slug: 'berries',
-    description: 'Whole dried mountain and orchard berries packed for everyday bowls and snacking.',
-    originNote: 'Dried Berries',
+    description:
+      'Wild-harvested Ladakh sea buckthorn berries alongside dried blackberries, blueberries, cranberries, and raspberries.',
+    originNote: 'Dry Berries · 5 Varieties',
     image: ASSETS.products.berries.seaBuckthorn,
-  },
-  {
-    id: 'cat-dried-fruits',
-    name: 'Dried Fruits',
-    slug: 'dried-fruits',
-    description: 'Whole and sliced dried fruits selected for natural flavour and texture.',
-    originNote: 'Orchard Dried Fruits',
-    image: ASSETS.products.dryFruits.anjeer,
-  },
-  {
-    id: 'cat-nuts',
-    name: 'Nuts',
-    slug: 'nuts',
-    description: 'Whole tree nut kernels graded for everyday snacking and kitchen prep.',
-    originNote: 'Whole Nuts',
-    image: ASSETS.products.nuts.almonds,
-  },
-  {
-    id: 'cat-flavoured-makhana',
-    name: 'Flavoured Makhana',
-    slug: 'flavoured-makhana',
-    description: 'Roasted lotus seeds seasoned in five pantry spice blends.',
-    originNote: 'Roasted Fox Nuts',
-    image: ASSETS.products.makhana.mintMakhana,
-  },
-  {
-    id: 'cat-mixture',
-    name: 'Mixture',
-    slug: 'mixture',
-    description: 'Upcoming curated seed and dry fruit blends in convenient 100g packs.',
-    originNote: 'Coming Soon',
-    image: ASSETS.backgrounds.signature[1].desktop,
   },
 ];

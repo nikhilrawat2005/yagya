@@ -23,13 +23,46 @@ async function resolveClientIdToken(explicitToken?: string): Promise<string | nu
   return currentUser.getIdToken();
 }
 
-export async function getUserProfile(
-  uid: string,
+export interface UserSessionState {
+  profile: UserProfile | null;
+  isAdmin: boolean;
+  role: UserRole;
+}
+
+export async function syncServerSessionCookie(
+  idToken: string
+): Promise<{ isAdmin: boolean; role: UserRole }> {
+  const res = await fetch('/api/auth/session', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+    },
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    return { isAdmin: false, role: 'customer' };
+  }
+  const data = (await res.json()) as { isAdmin?: boolean; role?: UserRole };
+  return {
+    isAdmin: Boolean(data.isAdmin),
+    role: data.role === 'admin' ? 'admin' : 'customer',
+  };
+}
+
+export async function clearServerSessionCookie(): Promise<void> {
+  await fetch('/api/auth/session', {
+    method: 'DELETE',
+    cache: 'no-store',
+  });
+}
+
+export async function fetchUserSessionState(
   idToken?: string
-): Promise<UserProfile | null> {
-  if (!uid) return null;
+): Promise<UserSessionState> {
   const token = await resolveClientIdToken(idToken);
-  if (!token) return null;
+  if (!token) {
+    return { profile: null, isAdmin: false, role: 'customer' };
+  }
 
   const res = await fetch('/api/users/me', {
     headers: {
@@ -38,11 +71,30 @@ export async function getUserProfile(
     cache: 'no-store',
   });
 
-  if (res.status === 404) return null;
-  if (!res.ok) return null;
+  if (!res.ok) {
+    return { profile: null, isAdmin: false, role: 'customer' };
+  }
 
-  const data = (await res.json()) as { ok?: boolean; profile?: UserProfile | null };
-  return data.profile ?? null;
+  const data = (await res.json()) as {
+    ok?: boolean;
+    profile?: UserProfile | null;
+    isAdmin?: boolean;
+    role?: UserRole;
+  };
+  return {
+    profile: data.profile ?? null,
+    isAdmin: Boolean(data.isAdmin),
+    role: data.role === 'admin' ? 'admin' : 'customer',
+  };
+}
+
+export async function getUserProfile(
+  uid: string,
+  idToken?: string
+): Promise<UserProfile | null> {
+  if (!uid) return null;
+  const state = await fetchUserSessionState(idToken);
+  return state.profile;
 }
 
 export async function saveUserProfile(
@@ -60,7 +112,18 @@ export async function saveUserProfile(
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ profile }),
+    body: JSON.stringify({
+      profile: {
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        displayName: profile.displayName,
+        phone: profile.phone ?? null,
+        age: profile.age,
+        authProviders: profile.authProviders,
+        photoURL: profile.photoURL ?? null,
+        profileCompleted: profile.profileCompleted,
+      },
+    }),
   });
 
   const data = (await res.json()) as {

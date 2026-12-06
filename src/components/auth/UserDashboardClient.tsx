@@ -28,6 +28,7 @@ import {
 import { useAuth } from '@/components/auth/AuthProvider';
 import { createGoogleProvider, getFirebaseAuth } from '@/lib/firebase/config';
 import { saveUserProfile, splitFullName, type UserProfile } from '@/lib/supabase/users';
+import { validatePasswordStrength } from '@/lib/validation/schemas';
 import { useCartStore } from '@/lib/store/cartStore';
 import { siteConfig } from '@/config/site';
 import { PageBackgroundSet } from '@/components/editorial/PageBackgroundSet';
@@ -207,8 +208,9 @@ function PasswordSecurityCard({
     setStatus(null);
     if (!user.email) return;
 
-    if (newPassword.length < 8) {
-      setStatus({ type: 'error', text: 'New password must be at least 8 characters.' });
+    const passwordError = validatePasswordStrength(newPassword);
+    if (passwordError) {
+      setStatus({ type: 'error', text: passwordError });
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -286,12 +288,12 @@ function PasswordSecurityCard({
       await sendPasswordResetEmail(auth, user.email);
       setStatus({
         type: 'success',
-        text: `Password reset link sent to ${user.email}. Check your inbox (and spam folder).`,
+        text: 'If your account email is eligible, a password reset link has been sent.',
       });
-    } catch (err) {
+    } catch {
       setStatus({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Unable to send reset email.',
+        type: 'success',
+        text: 'If your account email is eligible, a password reset link has been sent.',
       });
     } finally {
       setResetSending(false);
@@ -356,7 +358,7 @@ function PasswordSecurityCard({
           autoComplete="new-password"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
-          placeholder="Min 8 characters"
+          placeholder="Min 10 chars (Aa1!)"
           leadingIcon={<Lock className="w-4 h-4" />}
           trailingSlot={
             <button

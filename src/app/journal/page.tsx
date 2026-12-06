@@ -15,33 +15,44 @@ export default async function JournalPage() {
 
   if (!siteConfig.featureFlags.showJournal || articles.length === 0) {
     return (
-      <div className="min-h-[100dvh] bg-navy text-oat pt-24 sm:pt-32 pb-24 px-4 flex items-center">
-        <div className="max-w-lg mx-auto w-full">
-          <OatSheet tone="medium" interactive={false} className="p-8 sm:p-10 text-center space-y-4">
-            <div className="w-14 h-14 mx-auto rounded-[6px] bg-oat/10 border border-white/25 flex items-center justify-center text-peach">
-              <BookOpen className="w-7 h-7" aria-hidden="true" />
-            </div>
-            <span className="font-ui-label text-[10px] text-peach block">
-              {siteConfig.brandName} Editorial
-            </span>
-            <h1 className="font-display text-3xl sm:text-4xl font-medium text-oat">
-              Journal Coming Soon
-            </h1>
-            <p className="text-sm text-sand leading-relaxed">
-              We are preparing verified harvest notes and kitchen recipes. In the meantime, explore
-              our full pantry collection.
-            </p>
-            <div className="pt-2 flex flex-wrap justify-center gap-3">
-              <GlowButton href="/shop" variant="cta">
-                Explore Collection
-              </GlowButton>
-              <GlowButton href="/" variant="secondary">
-                Return Home
-              </GlowButton>
-            </div>
-          </OatSheet>
-        </div>
-      </div>
+      <PageBackgroundSet
+        page="signature"
+        chapters={[
+          {
+            id: 'journal-empty-01',
+            chapterNumber: '01',
+            chapterLabel: 'Field Chronicle',
+            compact: true,
+            content: (
+              <div className="max-w-lg mx-auto w-full py-10">
+                <OatSheet tone="medium" interactive={false} className="p-8 sm:p-10 text-center space-y-4">
+                  <div className="w-14 h-14 mx-auto rounded-[6px] bg-oat/10 border border-white/25 flex items-center justify-center text-peach">
+                    <BookOpen className="w-7 h-7" aria-hidden="true" />
+                  </div>
+                  <span className="font-ui-label text-[10px] text-peach block">
+                    {siteConfig.brandName} Editorial
+                  </span>
+                  <h1 className="font-display text-3xl sm:text-4xl font-medium text-oat">
+                    Journal Coming Soon
+                  </h1>
+                  <p className="text-sm text-sand leading-relaxed">
+                    We are preparing verified harvest notes and kitchen recipes. In the meantime, explore
+                    our full pantry collection.
+                  </p>
+                  <div className="pt-2 flex flex-wrap justify-center gap-3">
+                    <GlowButton href="/shop" variant="cta">
+                      Explore Collection
+                    </GlowButton>
+                    <GlowButton href="/" variant="secondary">
+                      Return Home
+                    </GlowButton>
+                  </div>
+                </OatSheet>
+              </div>
+            ),
+          },
+        ]}
+      />
     );
   }
 

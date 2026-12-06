@@ -1,5 +1,5 @@
 import { products as baselineProducts, type NutritionFact, type Product, type ProductImage, type ProductVariant } from '@/data/products';
-import { getUserRole, type UserRole } from '@/lib/auth/roles';
+import type { UserRole } from '@/lib/auth/roles';
 import type { CategorySlug } from '@/lib/data/categories';
 
 export interface StoredOrderItem {
@@ -151,27 +151,36 @@ export function normalizeProduct(raw: Product): Product {
   };
 }
 
+const DEPRECATED_PRODUCT_IDS = new Set([
+  'prod-hazelnuts',
+  'prod-haleel',
+  'prod-seed-mix',
+  'prod-dry-fruit-mixture',
+  'prod-all-in-one',
+]);
+
 export function mergeCatalog(remoteProducts: Product[]): Product[] {
   const map = new Map<string, Product>();
   for (const base of baselineProducts) {
     map.set(base.id, base);
   }
   for (const remote of remoteProducts) {
-    if (remote && remote.id) {
-      const base = map.get(remote.id);
-      if (base) {
-        // Keep compliant baseline copy/nutrition while allowing stock and image overrides
-        map.set(remote.id, {
-          ...base,
-          images: Array.isArray(remote.images) && remote.images.length > 0 ? remote.images : base.images,
-          variants: base.variants.map((bv) => {
-            const rv = remote.variants.find((v) => v.id === bv.id);
-            return rv ? { ...bv, stock: rv.stock } : bv;
-          }),
-        });
-      } else {
-        map.set(remote.id, normalizeProduct(remote));
-      }
+    if (!remote || !remote.id || DEPRECATED_PRODUCT_IDS.has(remote.id) || remote.slug === 'hazelnuts') {
+      continue;
+    }
+    const base = map.get(remote.id);
+    if (base) {
+      // Keep compliant baseline copy/nutrition while allowing stock and image overrides
+      map.set(remote.id, {
+        ...base,
+        images: Array.isArray(remote.images) && remote.images.length > 0 ? remote.images : base.images,
+        variants: base.variants.map((bv) => {
+          const rv = remote.variants.find((v) => v.id === bv.id);
+          return rv ? { ...bv, stock: rv.stock } : bv;
+        }),
+      });
+    } else {
+      map.set(remote.id, normalizeProduct(remote));
     }
   }
   return Array.from(map.values());
@@ -245,7 +254,7 @@ export function productToProductRow(product: Product): ProductRow {
   };
 }
 
-export function userRowToUserProfile(row: UserRow): UserProfile {
+export function userRowToUserProfile(row: UserRow, roleOverride?: UserRole): UserProfile {
   return {
     uid: row.uid,
     email: row.email,
@@ -254,7 +263,7 @@ export function userRowToUserProfile(row: UserRow): UserProfile {
     displayName: row.display_name || '',
     phone: row.phone ?? null,
     age: Number(row.age),
-    role: getUserRole(row.email),
+    role: roleOverride ?? (row.role === 'admin' ? 'admin' : 'customer'),
     authProviders: Array.isArray(row.auth_providers) ? row.auth_providers : [],
     photoURL: row.photo_url ?? null,
     profileCompleted: Boolean(row.profile_completed),

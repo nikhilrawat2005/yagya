@@ -26,12 +26,13 @@ interface ShopClientProps {
 }
 
 const CATEGORY_ROUTES: Record<string, string> = {
+  nuts: '/nuts',
+  'roasted-gourmet-almonds': '/shop?category=roasted-gourmet-almonds',
+  'roasted-gourmet-cashews': '/shop?category=roasted-gourmet-cashews',
+  'flavoured-makhana': '/makhana',
+  'dried-fruits': '/dry-fruits',
   'seeds-and-grains': '/seeds',
   berries: '/berries',
-  'dried-fruits': '/dry-fruits',
-  nuts: '/nuts',
-  'flavoured-makhana': '/makhana',
-  mixture: '/shop?category=mixture',
 };
 
 export function ShopClient({ products, categories, initialCategory }: ShopClientProps) {
@@ -319,11 +320,11 @@ export function ShopClient({ products, categories, initialCategory }: ShopClient
                   className="font-display text-3xl sm:text-4xl font-medium text-oat mb-2"
                 />
                 <p className="text-sm text-sand">
-                  Explore seeds, berries, dried fruits, whole nuts, roasted makhana, and upcoming mixtures.
+                  Explore whole nuts, roasted gourmet almonds &amp; cashews, Mithila makhana, dry fruits, super seeds, and dry berries packed in reusable glass jars.
                 </p>
               </OatSheet>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4 relative">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4 relative">
                 {categories.map((cat) => (
                   <Link
                     key={cat.id}

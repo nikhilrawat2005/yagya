@@ -118,30 +118,76 @@ export async function seedBaselineCatalog(idToken?: string): Promise<number> {
   return Number(data.seededCount ?? 0);
 }
 
+export interface ServerOrderRequest {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  city: string;
+  state: string;
+  pincode: string;
+  paymentMethod: string;
+  items: Array<{
+    productId: string;
+    variantId: string;
+    quantity: number;
+  }>;
+}
+
+export interface ServerOrderResponse {
+  ok: true;
+  orderId: string;
+  trackingNumber: string;
+  totalInr: number | null;
+  createdAt: string;
+}
+
 export async function recordOrderAndSubtractStock(
-  order: StoredOrder,
-  idToken?: string
-): Promise<void> {
-  if (!isSupabaseConfigured) return;
+  orderInput: ServerOrderRequest,
+  options?: { idToken?: string; idempotencyKey?: string }
+): Promise<ServerOrderResponse | null> {
+  if (!isSupabaseConfigured) return null;
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
-  const token = idToken ?? (await getFirebaseAuth()?.currentUser?.getIdToken().catch(() => undefined));
+  const token =
+    options?.idToken ??
+    (await getFirebaseAuth()?.currentUser?.getIdToken().catch(() => undefined));
   if (token) {
     headers.Authorization = `Bearer ${token}`;
+  }
+  if (options?.idempotencyKey) {
+    headers['Idempotency-Key'] = options.idempotencyKey;
   }
 
   const res = await fetch('/api/orders', {
     method: 'POST',
     headers,
-    body: JSON.stringify({ order }),
+    body: JSON.stringify({
+      name: orderInput.name,
+      email: orderInput.email,
+      phone: orderInput.phone,
+      address: orderInput.address,
+      city: orderInput.city,
+      state: orderInput.state,
+      pincode: orderInput.pincode,
+      paymentMethod: orderInput.paymentMethod,
+      items: orderInput.items.map((item) => ({
+        productId: item.productId,
+        variantId: item.variantId,
+        quantity: item.quantity,
+      })),
+    }),
   });
 
-  if (!res.ok) {
-    const data = (await res.json().catch(() => ({}))) as { message?: string };
+  const data = (await res.json().catch(() => ({}))) as Partial<ServerOrderResponse> & {
+    message?: string;
+  };
+  if (!res.ok || !data.ok || !data.orderId || !data.trackingNumber) {
     throw new Error(data.message || 'Unable to record order in Supabase.');
   }
+  return data as ServerOrderResponse;
 }
 
 export async function getAllOrders(idToken?: string): Promise<StoredOrder[]> {

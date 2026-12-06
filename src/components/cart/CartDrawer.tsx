@@ -176,7 +176,7 @@ export function CartDrawer() {
                       Your harvest bag is empty
                     </p>
                     <p className="text-sm text-apricot/90 max-w-xs mb-6">
-                      Explore our whole seeds, dried berries, dry fruits, nuts, and roasted makhana.
+                      Explore our whole nuts, roasted almonds &amp; cashews, Mithila makhana, dry fruits, super seeds, and dry berries in airtight glass jars.
                     </p>
                     <GlowButton href="/shop" variant="cta" onClick={closeCart}>
                       Explore Collection

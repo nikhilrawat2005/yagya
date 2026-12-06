@@ -29,20 +29,35 @@ interface AdminAddProductModalProps {
 
 const PRESET_PRODUCT_IMAGES: Array<{ label: string; src: string }> = [
   { label: 'Sea Buckthorn Berries', src: ASSETS.products.berries.seaBuckthorn },
-  { label: 'Cranberries', src: ASSETS.products.berries.cranberry },
-  { label: 'Blueberries', src: ASSETS.products.berries.blueberry },
-  { label: 'Flax Seeds', src: ASSETS.products.seeds.flaxSeeds },
+  { label: 'Dried Blackberries', src: ASSETS.products.berries.blackberry },
+  { label: 'Dried Blueberries', src: ASSETS.products.berries.blueberry },
+  { label: 'Dried Cranberries', src: ASSETS.products.berries.cranberry },
+  { label: 'Dried Raspberries', src: ASSETS.products.berries.raspberry },
+  { label: 'Flax Seeds (Alsi)', src: ASSETS.products.seeds.flaxSeeds },
   { label: 'Chia Seeds', src: ASSETS.products.seeds.chiaSeeds },
-  { label: 'Pumpkin Seeds', src: ASSETS.products.seeds.pumpkinSeeds },
+  { label: 'Pumpkin Seeds (Pepitas)', src: ASSETS.products.seeds.pumpkinSeeds },
   { label: 'Sunflower Seeds', src: ASSETS.products.seeds.sunflowerSeeds },
-  { label: 'Dried Anjeer (Figs)', src: ASSETS.products.dryFruits.anjeer },
+  { label: 'Amaranth / Rajgira', src: ASSETS.products.seeds.amaranthRajgira },
+  { label: 'Halim Seeds (Aliv)', src: ASSETS.products.seeds.halimSeeds },
+  { label: 'Anjeer (Sun-Dried Figs)', src: ASSETS.products.dryFruits.anjeer },
   { label: 'Dates', src: ASSETS.products.dryFruits.dates },
   { label: 'Dried Pineapple', src: ASSETS.products.dryFruits.driedPineapple },
   { label: 'Dried Kiwi', src: ASSETS.products.dryFruits.driedKiwi },
-  { label: 'Pine Nuts', src: ASSETS.products.nuts.pineNuts },
-  { label: 'Whole Almonds', src: ASSETS.products.nuts.almonds },
-  { label: 'Whole Cashews', src: ASSETS.products.nuts.cashews },
-  { label: 'Whole Hazelnuts', src: ASSETS.products.nuts.hazelnuts },
+  { label: 'Pecan Nuts', src: ASSETS.products.nuts.pecanNuts },
+  { label: 'Pista (Pistachios)', src: ASSETS.products.nuts.pista },
+  { label: 'Pine Nuts (Chilgoza)', src: ASSETS.products.nuts.pineNuts },
+  { label: 'Mamra Almonds', src: ASSETS.products.nuts.almonds },
+  { label: 'Cashews', src: ASSETS.products.nuts.cashews },
+  { label: 'Macadamia Nuts', src: ASSETS.products.nuts.macadamiaNuts },
+  { label: 'Black Salted Almonds', src: ASSETS.products.nuts.blackSaltedAlmonds },
+  { label: 'Black Pepper Almonds', src: ASSETS.products.nuts.blackPepperAlmonds },
+  { label: 'Peri Peri Almonds', src: ASSETS.products.nuts.periPeriAlmonds },
+  { label: 'Black Pepper Cashews', src: ASSETS.products.nuts.blackPepperCashews },
+  { label: 'Black Salted Cashews', src: ASSETS.products.nuts.blackSaltedCashews },
+  { label: 'Mint Masala Cashews', src: ASSETS.products.nuts.mintMasalaCashews },
+  { label: 'Peri Peri Cashews', src: ASSETS.products.nuts.periPeriCashews },
+  { label: 'Spicy Masala Cashews', src: ASSETS.products.nuts.spicyMasalaCashews },
+  { label: 'Plain Mithila Makhana', src: ASSETS.products.makhana.plainMakhana },
   { label: 'Mint Makhana', src: ASSETS.products.makhana.mintMakhana },
   { label: 'Black Salt Makhana', src: ASSETS.products.makhana.blackSaltMakhana },
   { label: 'Peri Peri Makhana', src: ASSETS.products.makhana.periPeriMakhana },
@@ -135,21 +150,23 @@ export function AdminAddProductModal({
 
   useEffect(() => {
     let active = true;
-    fetchStorageStatus()
-      .then((res) => {
+    (async () => {
+      try {
+        const token = user ? await user.getIdToken() : undefined;
+        const res = await fetchStorageStatus(token);
         if (active) {
           setStorageStatus({ checked: true, configured: res.configured, bucket: res.bucket });
         }
-      })
-      .catch(() => {
+      } catch {
         if (active) {
           setStorageStatus({ checked: true, configured: false, bucket: 'yagya-media' });
         }
-      });
+      }
+    })();
     return () => {
       active = false;
     };
-  }, []);
+  }, [user]);
 
   const handleImageFileUpload = async (file: File | undefined) => {
     if (!file) return;

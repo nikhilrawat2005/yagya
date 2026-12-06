@@ -37,14 +37,15 @@ const caveat = Caveat({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteConfig.siteUrl),
   title: {
     default: `${siteConfig.brandName} | ${siteConfig.tagline}`,
     template: `%s | ${siteConfig.brandName}`,
   },
   description: siteConfig.description,
   robots: {
-    index: false,
-    follow: false,
+    index: true,
+    follow: true,
   },
   icons: {
     icon: [

@@ -7,7 +7,14 @@ export type PageBackgroundKey =
   | 'dry-fruits'
   | 'nuts'
   | 'makhana'
-  | 'signature';
+  | 'signature'
+  | 'policies'
+  | 'privacy'
+  | 'terms'
+  | 'shipping'
+  | 'delivery'
+  | 'refund'
+  | 'disclaimers';
 
 export interface BackgroundAsset {
   readonly id: string;
@@ -169,7 +176,7 @@ export const ASSETS = {
         id: 'nuts-01',
         desktop: resolveStorageAssetUrl('/assets/backgrounds/nuts/nuts-bg-01-mound.webp'),
         mobile: resolveStorageAssetUrl('/assets/backgrounds/mobile/nuts/nuts-bg-01-mound-m.webp'),
-        alt: 'Mound of whole almonds, cashews, hazelnuts, and pine nuts in deep navy light',
+        alt: 'Mound of whole almonds, cashews, pecans, and pine nuts in deep navy light',
         tone: 'navy',
       },
       {
@@ -190,7 +197,7 @@ export const ASSETS = {
         id: 'nuts-04',
         desktop: resolveStorageAssetUrl('/assets/backgrounds/nuts/nuts-bg-04-lineup.webp'),
         mobile: resolveStorageAssetUrl('/assets/backgrounds/mobile/nuts/nuts-bg-04-lineup-m.webp'),
-        alt: 'Editorial lineup of pine nuts, almonds, cashews, and hazelnuts on olive stone',
+        alt: 'Editorial lineup of pine nuts, almonds, cashews, and macadamia nuts on olive stone',
         tone: 'olive',
       },
     ],
@@ -260,12 +267,16 @@ export const ASSETS = {
       seaBuckthorn: resolveStorageAssetUrl('/assets/products/berries/sea-buckthorn.webp'),
       cranberry: resolveStorageAssetUrl('/assets/products/berries/cranberry.webp'),
       blueberry: resolveStorageAssetUrl('/assets/products/berries/blueberry.webp'),
+      blackberry: resolveStorageAssetUrl('/assets/products/berries/blackberries.webp'),
+      raspberry: resolveStorageAssetUrl('/assets/products/berries/raspberries.webp'),
     },
     seeds: {
       flaxSeeds: resolveStorageAssetUrl('/assets/products/seeds/flax-seeds.webp'),
       pumpkinSeeds: resolveStorageAssetUrl('/assets/products/seeds/pumpkin-seeds.webp'),
       chiaSeeds: resolveStorageAssetUrl('/assets/products/seeds/chia-seeds.webp'),
       sunflowerSeeds: resolveStorageAssetUrl('/assets/products/seeds/sunflower-seeds.webp'),
+      amaranthRajgira: resolveStorageAssetUrl('/assets/products/seeds/amaranth-rajgira.webp'),
+      halimSeeds: resolveStorageAssetUrl('/assets/products/seeds/halim-seeds.webp'),
     },
     dryFruits: {
       anjeer: resolveStorageAssetUrl('/assets/products/dry-fruits/anjeer.webp'),
@@ -277,9 +288,20 @@ export const ASSETS = {
       pineNuts: resolveStorageAssetUrl('/assets/products/nuts/pine-nuts.webp'),
       almonds: resolveStorageAssetUrl('/assets/products/nuts/almonds.webp'),
       cashews: resolveStorageAssetUrl('/assets/products/nuts/cashews.webp'),
-      hazelnuts: resolveStorageAssetUrl('/assets/products/nuts/hazelnuts.webp'),
+      pecanNuts: resolveStorageAssetUrl('/assets/products/nuts/pecan-nuts.webp'),
+      pista: resolveStorageAssetUrl('/assets/products/nuts/pista.webp'),
+      macadamiaNuts: resolveStorageAssetUrl('/assets/products/nuts/macadamia-nuts.webp'),
+      blackSaltedAlmonds: resolveStorageAssetUrl('/assets/products/nuts/black-salted-almonds.webp'),
+      blackPepperAlmonds: resolveStorageAssetUrl('/assets/products/nuts/black-pepper-almonds.webp'),
+      periPeriAlmonds: resolveStorageAssetUrl('/assets/products/nuts/peri-peri-almonds.webp'),
+      blackPepperCashews: resolveStorageAssetUrl('/assets/products/nuts/black-pepper-cashews.webp'),
+      blackSaltedCashews: resolveStorageAssetUrl('/assets/products/nuts/black-salted-cashews.webp'),
+      mintMasalaCashews: resolveStorageAssetUrl('/assets/products/nuts/mint-masala-cashews.webp'),
+      periPeriCashews: resolveStorageAssetUrl('/assets/products/nuts/peri-peri-cashews.webp'),
+      spicyMasalaCashews: resolveStorageAssetUrl('/assets/products/nuts/spicy-masala-cashews.webp'),
     },
     makhana: {
+      plainMakhana: resolveStorageAssetUrl('/assets/products/makhana/plain-mithila-makhana.webp'),
       mintMakhana: resolveStorageAssetUrl('/assets/products/makhana/mint-makhana.webp'),
       blackSaltMakhana: resolveStorageAssetUrl('/assets/products/makhana/black-salt-makhana.webp'),
       periPeriMakhana: resolveStorageAssetUrl('/assets/products/makhana/peri-peri-makhana.webp'),
@@ -297,4 +319,40 @@ export const PAGE_BACKGROUND_SETS: Record<PageBackgroundKey, readonly Background
   nuts: ASSETS.backgrounds.nuts,
   makhana: ASSETS.backgrounds.makhana,
   signature: ASSETS.backgrounds.signature,
+  policies: [
+    ASSETS.backgrounds.signature[3],
+    ASSETS.backgrounds.home[0],
+    ASSETS.backgrounds.seeds[1],
+    ASSETS.backgrounds.berries[1],
+  ],
+  privacy: [
+    ASSETS.backgrounds.home[0],
+    ASSETS.backgrounds.berries[3],
+    ASSETS.backgrounds.home[3],
+  ],
+  terms: [
+    ASSETS.backgrounds.signature[0],
+    ASSETS.backgrounds.nuts[1],
+    ASSETS.backgrounds.signature[3],
+  ],
+  shipping: [
+    ASSETS.backgrounds.dryFruits[2],
+    ASSETS.backgrounds.makhana[1],
+    ASSETS.backgrounds.signature[1],
+  ],
+  delivery: [
+    ASSETS.backgrounds.nuts[0],
+    ASSETS.backgrounds.seeds[0],
+    ASSETS.backgrounds.dryFruits[0],
+  ],
+  refund: [
+    ASSETS.backgrounds.berries[0],
+    ASSETS.backgrounds.home[2],
+    ASSETS.backgrounds.dryFruits[3],
+  ],
+  disclaimers: [
+    ASSETS.backgrounds.seeds[3],
+    ASSETS.backgrounds.makhana[0],
+    ASSETS.backgrounds.nuts[3],
+  ],
 };

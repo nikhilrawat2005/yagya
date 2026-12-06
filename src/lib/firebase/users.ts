@@ -6,7 +6,7 @@ import {
   setDoc,
 } from 'firebase/firestore';
 import { getFirebaseDb } from '@/lib/firebase/config';
-import { getUserRole, type UserRole } from '@/lib/auth/roles';
+import type { UserRole } from '@/lib/auth/roles';
 
 export interface UserProfile {
   uid: string;
@@ -49,7 +49,7 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
   return {
     ...data,
     uid: snap.id,
-    role: getUserRole(data.email),
+    role: (data.role === 'admin' ? 'admin' : 'customer') as UserRole,
   };
 }
 
@@ -67,7 +67,7 @@ export async function saveUserProfile(
     email: normalizedEmail,
     phone: profile.phone?.trim() || null,
     photoURL: profile.photoURL || null,
-    role: getUserRole(normalizedEmail),
+    role: (profile.role === 'admin' ? 'admin' : 'customer') as UserRole,
   };
 
   const sanitized = Object.fromEntries(
@@ -91,7 +91,7 @@ export async function getAllUserProfiles(): Promise<UserProfile[]> {
       return {
         ...data,
         uid: d.id,
-        role: getUserRole(data.email),
+        role: (data.role === 'admin' ? 'admin' : 'customer') as UserRole,
       };
     })
     .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));

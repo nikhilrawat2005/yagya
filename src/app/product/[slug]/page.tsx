@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getProductBySlug, getProducts } from '@/lib/services/productService';
 import { ProductDetailClient } from '@/components/product/ProductDetailClient';
 import { siteConfig } from '@/config/site';
+import { safeJsonLdStringify } from '@/lib/security/sanitize';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,7 +62,11 @@ export default async function ProductPage({
     },
     ...(product.images[0]?.src
       ? {
-          image: [`${siteConfig.siteUrl}${product.images[0].src}`],
+          image: [
+            product.images[0].src.startsWith('http')
+              ? product.images[0].src
+              : `${siteConfig.siteUrl}${product.images[0].src}`,
+          ],
         }
       : {}),
   };
@@ -70,7 +75,7 @@ export default async function ProductPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLdStringify(jsonLd) }}
       />
       <ProductDetailClient product={product} relatedProducts={relatedProducts} />
     </>

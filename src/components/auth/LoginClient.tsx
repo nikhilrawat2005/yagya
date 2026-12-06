@@ -35,12 +35,15 @@ import {
   isFirebaseConfigured,
 } from '@/lib/firebase/config';
 import {
+  fetchUserSessionState,
   getUserProfile,
   saveUserProfile,
   splitFullName,
+  syncServerSessionCookie,
   type UserProfile,
 } from '@/lib/supabase/users';
-import { isAdminEmail } from '@/lib/auth/roles';
+import { safeRedirectPath } from '@/lib/security/sanitize';
+import { validatePasswordStrength } from '@/lib/validation/schemas';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { PageBackgroundSet } from '@/components/editorial/PageBackgroundSet';
 import { OatSheet } from '@/components/editorial/OatSheet';
@@ -83,24 +86,22 @@ function mapFirebaseAuthError(err: unknown): string {
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
-      return 'Incorrect email or password. If you first signed up with Google, finish Step 2 or sign in with Google.';
-    case 'auth/email-already-in-use':
-      return 'An account with this email already exists. Try signing in instead.';
-    case 'auth/weak-password':
-      return 'Choose a stronger password (at least 8 characters).';
     case 'auth/invalid-email':
-      return 'Enter a valid email address.';
+      return 'Invalid email or password.';
+    case 'auth/email-already-in-use':
+    case 'auth/account-exists-with-different-credential':
+      return 'Unable to complete sign up with this email. Try signing in or using your original sign-in method.';
+    case 'auth/weak-password':
+      return 'Password must be 10-128 characters and include uppercase, lowercase, a number, and a special character.';
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
       return 'Google sign-in popup was closed before finishing.';
     case 'auth/popup-blocked':
       return 'Your browser blocked the Google sign-in popup. Please allow popups for this site.';
-    case 'auth/account-exists-with-different-credential':
-      return 'This email is already registered with a different sign-in method. Sign in with your original method first.';
     case 'auth/too-many-requests':
       return 'Too many attempts. Please wait a moment and try again.';
     default:
-      return err instanceof Error ? err.message : 'Authentication failed. Please try again.';
+      return 'Authentication failed. Please try again.';
   }
 }
 
@@ -127,8 +128,9 @@ function validateOnboardingFields(fields: {
   if (!fields.age.trim() || !Number.isInteger(ageNum) || ageNum < 13 || ageNum > 120) {
     return 'Enter a valid age between 13 and 120.';
   }
-  if (fields.password.length < 8) {
-    return 'Create a password with at least 8 characters.';
+  const passwordError = validatePasswordStrength(fields.password);
+  if (passwordError) {
+    return passwordError;
   }
   if (fields.password !== fields.confirmPassword) {
     return 'Passwords do not match.';
@@ -144,7 +146,7 @@ function GoogleOnboardingForm({
 }: {
   targetUser: User;
   existingProfile: UserProfile | null;
-  onSuccess: (email: string | null) => Promise<void>;
+  onSuccess: () => Promise<void>;
   onError: (msg: string | null) => void;
 }) {
   const parsed = splitFullName(targetUser.displayName);
@@ -165,6 +167,10 @@ function GoogleOnboardingForm({
     const activeUser = auth?.currentUser ?? targetUser;
     if (!auth || !activeUser.email) {
       onError('Google session expired. Please sign in with Google again.');
+      return;
+    }
+    if (!activeUser.emailVerified) {
+      onError('A verified Google email is required before linking password sign-in.');
       return;
     }
 
@@ -245,7 +251,7 @@ function GoogleOnboardingForm({
         updatedAt: now,
       });
 
-      await onSuccess(activeUser.email);
+      await onSuccess();
     } catch (err) {
       onError(mapFirebaseAuthError(err));
     } finally {
@@ -335,7 +341,7 @@ function GoogleOnboardingForm({
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Min 8 characters"
+            placeholder="Min 10 chars (Aa1!)"
             leadingIcon={<Lock className="w-4 h-4" />}
             trailingSlot={
               <button
@@ -380,7 +386,7 @@ export function LoginClient() {
   const nextParam = searchParams.get('next');
   const forceComplete = searchParams.get('complete') === '1';
 
-  const { user, profile, loading: authLoading, refreshProfile } = useAuth();
+  const { user, profile, loading: authLoading, isAdmin, refreshProfile } = useAuth();
 
   const [tab, setTab] = useState<AuthTab>('signin');
   const [showPassword, setShowPassword] = useState(false);
@@ -401,14 +407,13 @@ export function LoginClient() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  const getPostLoginRoute = (email?: string | null) => {
-    if (nextParam && nextParam.startsWith('/')) {
-      if (nextParam.startsWith('/admin') && !isAdminEmail(email)) {
-        return '/dashboard';
-      }
-      return nextParam;
+  const getPostLoginRoute = (isAdminUser: boolean) => {
+    const fallback = isAdminUser ? '/admin' : '/dashboard';
+    const target = safeRedirectPath(nextParam, fallback);
+    if (target.startsWith('/admin') && !isAdminUser) {
+      return '/dashboard';
     }
-    return isAdminEmail(email) ? '/admin' : '/dashboard';
+    return target;
   };
 
   const providerIds = user?.providerData.map((p) => p.providerId) ?? [];
@@ -421,9 +426,9 @@ export function LoginClient() {
 
   useEffect(() => {
     if (authLoading || !user || needsGoogleOnboarding) return;
-    router.replace(getPostLoginRoute(user.email));
+    router.replace(getPostLoginRoute(isAdmin));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authLoading, user, needsGoogleOnboarding]);
+  }, [authLoading, user, needsGoogleOnboarding, isAdmin]);
 
   const handleEmailSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -432,7 +437,7 @@ export function LoginClient() {
 
     const auth = getFirebaseAuth();
     if (!auth) {
-      setErrorMsg('Firebase is not configured yet. Add your NEXT_PUBLIC_FIREBASE_* keys to .env.local.');
+      setErrorMsg('Authentication is not configured yet.');
       return;
     }
 
@@ -444,8 +449,10 @@ export function LoginClient() {
     setSubmitting(true);
     try {
       const cred = await signInWithEmailAndPassword(auth, loginEmail.trim(), loginPassword);
+      const idToken = await cred.user.getIdToken();
+      const session = await syncServerSessionCookie(idToken);
       await refreshProfile();
-      router.push(getPostLoginRoute(cred.user.email));
+      router.push(getPostLoginRoute(session.isAdmin));
     } catch (err) {
       setErrorMsg(mapFirebaseAuthError(err));
     } finally {
@@ -458,7 +465,7 @@ export function LoginClient() {
     setInfoMsg(null);
     const auth = getFirebaseAuth();
     if (!auth) {
-      setErrorMsg('Firebase is not configured yet.');
+      setErrorMsg('Authentication is not configured yet.');
       return;
     }
     if (!loginEmail.trim() || !loginEmail.includes('@')) {
@@ -468,10 +475,10 @@ export function LoginClient() {
     setSubmitting(true);
     try {
       await sendPasswordResetEmail(auth, loginEmail.trim());
-      setInfoMsg(`Password reset link sent to ${loginEmail.trim()}. Check your inbox.`);
-    } catch (err) {
-      setErrorMsg(mapFirebaseAuthError(err));
+    } catch {
+      // Intentionally swallow enumeration details on forgot password
     } finally {
+      setInfoMsg('If an account exists for that email, a password reset link has been sent.');
       setSubmitting(false);
     }
   };
@@ -482,19 +489,23 @@ export function LoginClient() {
 
     const auth = getFirebaseAuth();
     if (!auth) {
-      setErrorMsg('Firebase is not configured yet. Add your NEXT_PUBLIC_FIREBASE_* keys to .env.local.');
+      setErrorMsg('Authentication is not configured yet.');
       return;
     }
 
     setSubmitting(true);
     try {
       const result = await signInWithPopup(auth, createGoogleProvider());
-      await refreshProfile();
       const gUser = result.user;
-      const existing = await getUserProfile(gUser.uid).catch(() => null);
+      const idToken = await gUser.getIdToken();
+      const [session, state] = await Promise.all([
+        syncServerSessionCookie(idToken),
+        fetchUserSessionState(idToken).catch(() => null),
+      ]);
+      await refreshProfile();
       const hasPass = gUser.providerData.some((p) => p.providerId === 'password');
-      if (existing?.profileCompleted && hasPass) {
-        router.push(getPostLoginRoute(gUser.email));
+      if (state?.profile?.profileCompleted && hasPass) {
+        router.push(getPostLoginRoute(session.isAdmin));
       }
       // Otherwise AuthProvider updates `user` and needsGoogleOnboarding shows Step 2 automatically
     } catch (err) {
@@ -511,7 +522,7 @@ export function LoginClient() {
 
     const auth = getFirebaseAuth();
     if (!auth) {
-      setErrorMsg('Firebase is not configured yet. Add your NEXT_PUBLIC_FIREBASE_* keys to .env.local.');
+      setErrorMsg('Authentication is not configured yet.');
       return;
     }
 
@@ -551,8 +562,10 @@ export function LoginClient() {
         updatedAt: now,
       });
 
+      const idToken = await cred.user.getIdToken();
+      const session = await syncServerSessionCookie(idToken);
       await refreshProfile();
-      router.push(getPostLoginRoute(cred.user.email));
+      router.push(getPostLoginRoute(session.isAdmin));
     } catch (err) {
       setErrorMsg(mapFirebaseAuthError(err));
     } finally {
@@ -665,9 +678,11 @@ export function LoginClient() {
                         targetUser={user}
                         existingProfile={profile}
                         onError={setErrorMsg}
-                        onSuccess={async (email) => {
+                        onSuccess={async () => {
+                          const idToken = await user.getIdToken();
+                          const session = await syncServerSessionCookie(idToken);
                           await refreshProfile();
-                          router.push(getPostLoginRoute(email));
+                          router.push(getPostLoginRoute(session.isAdmin));
                         }}
                       />
                     ) : (
@@ -848,7 +863,7 @@ export function LoginClient() {
                                 autoComplete="new-password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                placeholder="Min 8 chars"
+                                placeholder="Min 10 chars (Aa1!)"
                                 leadingIcon={<Lock className="w-4 h-4" />}
                                 trailingSlot={
                                   <button

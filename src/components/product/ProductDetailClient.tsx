@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Check, ShoppingBag, Star, Minus, Plus } from 'lucide-react';
 import type { Product, ProductVariant } from '@/data/products';
 import { siteConfig } from '@/config/site';
-import { isStudioProductPhoto } from '@/lib/assets';
+import { isStudioProductPhoto, type PageBackgroundKey } from '@/lib/assets';
 import { useCartStore } from '@/lib/store/cartStore';
 import { ProductImageWithFallback } from '@/components/ui/ProductImageWithFallback';
 import { checkPincodeDelivery } from '@/lib/services/productService';
@@ -18,6 +18,7 @@ import { AnimatedTabs, AnimatedTabPanel } from '@/components/ui/AnimatedTabs';
 import { FadeInSection } from '@/components/motion/FadeInSection';
 import { StaggerContainer, StaggerItem } from '@/components/motion/Stagger';
 import { OatSheet } from '@/components/editorial/OatSheet';
+import { PageBackgroundSet } from '@/components/editorial/PageBackgroundSet';
 import { SplitText } from '@/components/react-bits/SplitText';
 import { Doodle } from '@/components/doodles';
 import { MOTION_EASE, MOTION_SPRING } from '@/lib/motion/tokens';
@@ -28,9 +29,18 @@ interface ProductDetailClientProps {
   relatedProducts: Product[];
 }
 
-type InfoTabId = 'nutrition' | 'origin' | 'rituals' | 'storage';
+type InfoTabId = 'nutrition' | 'story' | 'origin' | 'rituals' | 'storage';
+
+const PRODUCT_BG_KEYS: Record<string, PageBackgroundKey> = {
+  berries: 'berries',
+  seeds: 'seeds',
+  'dry-fruits': 'dry-fruits',
+  nuts: 'nuts',
+  makhana: 'makhana',
+};
 
 export function ProductDetailClient({ product, relatedProducts }: ProductDetailClientProps) {
+  const pageBgKey: PageBackgroundKey = PRODUCT_BG_KEYS[product.categorySlug] ?? 'signature';
   const nutritionRows = useMemo(
     () =>
       (product.nutritionFacts ?? []).filter(
@@ -57,6 +67,9 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
     if (nutritionRows.length > 0) {
       tabs.push({ id: 'nutrition', label: 'Nutrition Facts' });
     }
+    if (product.story) {
+      tabs.push({ id: 'story', label: 'Farm-to-Table Story' });
+    }
     if (product.ingredients || product.allergenAdvice) {
       tabs.push({ id: 'origin', label: 'Ingredients & Allergens' });
     }
@@ -67,7 +80,7 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
       tabs.push({ id: 'storage', label: 'Storage' });
     }
     return tabs;
-  }, [nutritionRows.length, product.ingredients, product.allergenAdvice, product.howToUse, product.storage]);
+  }, [nutritionRows.length, product.story, product.ingredients, product.allergenAdvice, product.howToUse, product.storage]);
 
   const isStudioPhoto = isStudioProductPhoto(product.images[0]?.src);
 
@@ -107,50 +120,64 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
   };
 
   return (
-    <div className="min-h-[100dvh] bg-navy text-oat pt-24 sm:pt-32 pb-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Breadcrumbs */}
-        <nav aria-label="Breadcrumb" className="text-xs text-apricot/85 mb-6 flex flex-wrap items-center gap-2">
-          <Link href="/" className="nav-link-underline hover:text-oat rounded-[4px]">Home</Link>
-          <span aria-hidden="true">/</span>
-          <Link href="/shop" className="nav-link-underline hover:text-oat rounded-[4px]">Collection</Link>
-          <span aria-hidden="true">/</span>
-          <Link href={`/shop?category=${product.categorySlug}`} className="nav-link-underline hover:text-oat rounded-[4px]">
-            {product.category}
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span className="text-oat font-medium">{product.name}</span>
-        </nav>
+    <PageBackgroundSet
+      page={pageBgKey}
+      chapters={[
+        {
+          id: 'product-detail-01',
+          chapterNumber: '01',
+          chapterLabel: product.category,
+          compact: true,
+          content: (
+            <div className="max-w-7xl mx-auto">
+              {/* Breadcrumbs */}
+              <nav
+                aria-label="Breadcrumb"
+                className="text-xs text-apricot/90 mb-6 flex flex-wrap items-center gap-2 inline-flex px-3.5 py-2 rounded-[6px] bg-[#141C2B]/65 border border-white/15 backdrop-blur-sm"
+              >
+                <Link href="/" className="nav-link-underline hover:text-oat rounded-[4px]">Home</Link>
+                <span aria-hidden="true">/</span>
+                <Link href="/shop" className="nav-link-underline hover:text-oat rounded-[4px]">Collection</Link>
+                <span aria-hidden="true">/</span>
+                <Link href={`/shop?category=${product.categorySlug}`} className="nav-link-underline hover:text-oat rounded-[4px]">
+                  {product.category}
+                </Link>
+                <span aria-hidden="true">/</span>
+                <span className="text-oat font-medium">{product.name}</span>
+              </nav>
 
-        {/* Main Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-          {/* Left: Product Frame */}
-          <FadeInSection direction="right" className="lg:col-span-6">
-            <PerspectiveCard3D
-              maxTilt={5}
-              elevateZ={20}
-              sheenColor="rgba(223, 127, 37, 0.16)"
-              className={`group bg-[#141C2B]/65 overflow-hidden ${
-                isStudioPhoto ? 'p-3 sm:p-4' : 'p-6 sm:p-8'
-              }`}
-            >
-              <div className="relative aspect-square w-full rounded-[4px] overflow-hidden bg-navy/30">
-                <ProductImageWithFallback
-                  src={product.images[0]?.src || ''}
-                  alt={product.name}
-                  fill
-                  sizes="(max-width: 1024px) 92vw, 46vw"
-                  preload
-                  className={`transition-transform duration-500 ease-[var(--ease-smooth)] group-hover:scale-105 ${
-                    isStudioPhoto ? 'object-cover' : 'object-contain p-8'
-                  }`}
-                />
-              </div>
-            </PerspectiveCard3D>
-          </FadeInSection>
+              {/* Main Grid */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+                {/* Left: Product Frame */}
+                <FadeInSection direction="right" className="lg:col-span-6">
+                  <PerspectiveCard3D
+                    maxTilt={5}
+                    elevateZ={20}
+                    sheenColor="rgba(223, 127, 37, 0.16)"
+                    className={`group bg-[#141C2B]/72 backdrop-blur-[12px] overflow-hidden ${
+                      isStudioPhoto ? 'p-3 sm:p-4' : 'p-6 sm:p-8'
+                    }`}
+                  >
+                    <div className="relative aspect-square w-full rounded-[4px] overflow-hidden bg-navy/30">
+                      <ProductImageWithFallback
+                        src={product.images[0]?.src || ''}
+                        alt={product.name}
+                        fill
+                        sizes="(max-width: 1024px) 92vw, 46vw"
+                        preload
+                        className={`transition-transform duration-500 ease-[var(--ease-smooth)] group-hover:scale-105 ${
+                          isStudioPhoto ? 'object-cover' : 'object-contain p-8'
+                        }`}
+                      />
+                    </div>
+                  </PerspectiveCard3D>
+                </FadeInSection>
 
-          {/* Right: Buy / Spec Box */}
-          <FadeInSection direction="left" className="lg:col-span-6 flex flex-col">
+                {/* Right: Buy / Spec Box */}
+                <FadeInSection
+                  direction="left"
+                  className="lg:col-span-6 flex flex-col rounded-[8px] border border-white/20 bg-[#141C2B]/75 backdrop-blur-[14px] p-5 sm:p-7"
+                >
             <div className="flex flex-wrap items-center gap-3 mb-2">
               <span className="font-ui-label text-[11px] text-peach">
                 {metaSubtitle}
@@ -165,7 +192,7 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
                 </span>
               ) : product.categorySlug === 'berries' ? (
                 <span className="inline-block font-ui-label text-[10px] px-2.5 py-0.5 rounded-[4px] bg-oat/15 text-peach border border-white/25 whitespace-nowrap">
-                  Lightly Sweetened Berry
+                  Lightly Sweetened
                 </span>
               ) : null}
             </div>
@@ -191,9 +218,25 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
               </div>
             )}
 
-            <p className="text-sm sm:text-base text-apricot/95 leading-relaxed mb-6">
+            <p className="text-sm sm:text-base text-apricot/95 leading-relaxed mb-5">
               {product.description}
             </p>
+
+            {product.highlights && product.highlights.length > 0 && (
+              <div className="mb-6 rounded-[6px] border border-white/15 bg-oat/[0.06] p-4 space-y-2">
+                <span className="font-ui-label text-[10px] text-peach block">
+                  Key Highlights
+                </span>
+                <ul className="space-y-1.5 text-xs sm:text-sm text-sand leading-relaxed">
+                  {product.highlights.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <Check className="w-3.5 h-3.5 text-peach shrink-0 mt-1" aria-hidden="true" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {/* Price / Enquiry Card */}
             <OatSheet tone="subtle" interactive={false} className="p-4 mb-6 flex items-center justify-between gap-4">
@@ -229,9 +272,9 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
                   </span>
                 )}
                 <p className="text-[11px] text-apricot/85 mt-1">
-                  {selectedVariant?.weight}
+                  Net weight {selectedVariant?.weight} (excl. glass jar)
                   {freeThreshold !== null
-                    ? ` · Free dispatch over ${siteConfig.currencySymbol}${freeThreshold}`
+                    ? ` · Free shipping ${siteConfig.currencySymbol}${freeThreshold}+`
                     : ' · Enquire for batch pricing'}
                 </p>
               </div>
@@ -468,6 +511,10 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
                     </div>
                   )}
 
+                  {activeTab === 'story' && product.story && (
+                    <p className="text-sm text-apricot/95 leading-relaxed">{product.story}</p>
+                  )}
+
                   {activeTab === 'origin' && (product.ingredients || product.allergenAdvice) && (
                     <div className="space-y-3 text-sm text-apricot/95 leading-relaxed">
                       {product.ingredients && (
@@ -494,47 +541,59 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
               </div>
             )}
 
-            {/* Health & Nutrition Disclaimer */}
+            {/* Health, Natural Variation & Glass Jar Disclaimers */}
             <div className="mt-6 pt-4 border-t border-white/10 space-y-1.5 text-[11px] text-sand/85 leading-relaxed">
               <p>{siteConfig.disclaimers.nutritionIndicative}</p>
+              <p>{siteConfig.disclaimers.naturalVariation}</p>
               <p>{siteConfig.disclaimers.healthAndMedical}</p>
             </div>
           </FadeInSection>
         </div>
-
-        {/* Related Products */}
-        {relatedProducts.length > 0 && (
-          <section className="mt-20 pt-10 border-t border-white/15">
-            <FadeInSection>
-              <div className="flex items-center gap-3 mb-8">
-                <SplitText
-                  as="h2"
-                  trigger="scroll"
-                  text="Pair It With"
-                  className="font-display text-3xl text-oat font-medium"
-                />
-                <Doodle
-                  name="arrow-short-nudge"
-                  preset="connector"
-                  tone="oat"
-                  size={28}
-                  opacity={0.85}
-                  showOn="md+"
-                  inline
-                  className="shrink-0 mt-1"
-                />
-              </div>
-            </FadeInSection>
-            <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {relatedProducts.map((p) => (
-                <StaggerItem key={p.id}>
-                  <ProductCard product={p} />
-                </StaggerItem>
-              ))}
-            </StaggerContainer>
-          </section>
-        )}
-      </div>
-    </div>
+            </div>
+          ),
+        },
+        ...(relatedProducts.length > 0
+          ? [
+              {
+                id: 'product-detail-02',
+                chapterNumber: '02',
+                chapterLabel: 'Pair It With',
+                compact: true,
+                content: (
+                  <section className="max-w-7xl mx-auto pt-4 border-t border-white/15">
+                    <FadeInSection>
+                      <div className="flex items-center gap-3 mb-8">
+                        <SplitText
+                          as="h2"
+                          trigger="scroll"
+                          text="Pair It With"
+                          className="font-display text-3xl text-oat font-medium"
+                        />
+                        <Doodle
+                          name="arrow-short-nudge"
+                          preset="connector"
+                          tone="oat"
+                          size={28}
+                          opacity={0.85}
+                          showOn="md+"
+                          inline
+                          className="shrink-0 mt-1"
+                        />
+                      </div>
+                    </FadeInSection>
+                    <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {relatedProducts.map((p) => (
+                        <StaggerItem key={p.id}>
+                          <ProductCard product={p} />
+                        </StaggerItem>
+                      ))}
+                    </StaggerContainer>
+                  </section>
+                ),
+              },
+            ]
+          : []),
+      ]}
+    />
   );
 }

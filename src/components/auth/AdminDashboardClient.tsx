@@ -25,7 +25,6 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuth } from '@/components/auth/AuthProvider';
-import { getAdminEmails } from '@/lib/auth/roles';
 import { getAllUserProfiles, type UserProfile } from '@/lib/supabase/users';
 import {
   fetchLiveCatalog,
@@ -1344,22 +1343,24 @@ export function AdminDashboardClient({
                           </h1>
                         </div>
                         <p className="text-xs sm:text-sm text-sand">
-                          Authorized administrator emails configured via{' '}
-                          <code className="text-oat">src/lib/auth/roles.ts</code> and{' '}
-                          <code className="text-oat">NEXT_PUBLIC_ADMIN_EMAILS</code>:
+                          Authorized administrators enforced server-side via{' '}
+                          <code className="text-oat">ADMIN_EMAILS</code> and verified HttpOnly
+                          session claims:
                         </p>
                         <ul className="space-y-2.5">
-                          {getAdminEmails().map((adminEmail) => (
-                            <li
-                              key={adminEmail}
-                              className="p-3.5 rounded-[6px] bg-oat/[0.08] border border-white/15 flex items-center justify-between text-xs"
-                            >
-                              <span className="text-oat font-medium">{adminEmail}</span>
-                              <span className="font-ui-label text-[9px] px-2.5 py-0.5 rounded-[4px] bg-flame text-navy font-semibold">
-                                Admin Allowlisted
-                              </span>
-                            </li>
-                          ))}
+                          {usersList
+                            .filter((account) => account.role === 'admin')
+                            .map((adminAccount) => (
+                              <li
+                                key={adminAccount.uid}
+                                className="p-3.5 rounded-[6px] bg-oat/[0.08] border border-white/15 flex items-center justify-between text-xs"
+                              >
+                                <span className="text-oat font-medium">{adminAccount.email}</span>
+                                <span className="font-ui-label text-[9px] px-2.5 py-0.5 rounded-[4px] bg-flame text-navy font-semibold">
+                                  Server Verified Admin
+                                </span>
+                              </li>
+                            ))}
                         </ul>
                       </OatSheet>
                     )}
