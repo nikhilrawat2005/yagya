@@ -19,6 +19,7 @@ import {
   RefreshCw,
   Save,
   Search,
+  Send,
   Shield,
   ShieldAlert,
   User as UserIcon,
@@ -43,13 +44,14 @@ import { GlowButton } from '@/components/ui/GlowButton';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ProductImageWithFallback } from '@/components/ui/ProductImageWithFallback';
 import { AdminAddProductModal } from '@/components/auth/AdminAddProductModal';
+import { AdminBroadcastPanel } from '@/components/auth/AdminBroadcastPanel';
 
 interface AdminDashboardClientProps {
   products: Product[];
   categories: Category[];
 }
 
-type AdminPanel = 'dashboard' | 'users' | 'catalog' | 'orders' | 'security';
+type AdminPanel = 'dashboard' | 'users' | 'catalog' | 'orders' | 'broadcast' | 'security';
 type RoleFilter = 'all' | 'customer' | 'admin';
 
 function formatJoinDate(iso?: string): string {
@@ -473,6 +475,7 @@ export function AdminDashboardClient({
     { id: 'users', label: 'Users', icon: Users, badge: usersList.length },
     { id: 'catalog', label: 'Catalog', icon: Package, badge: catalogProducts.length },
     { id: 'orders', label: 'Orders', icon: Receipt, badge: ordersList.length },
+    { id: 'broadcast', label: 'Broadcast Mail', icon: Send },
     { id: 'security', label: 'Admin Roles', icon: Shield },
   ];
 
@@ -1330,6 +1333,14 @@ export function AdminDashboardClient({
                           </div>
                         )}
                       </OatSheet>
+                    )}
+
+                    {activePanel === 'broadcast' && (
+                      <AdminBroadcastPanel
+                        user={user}
+                        usersList={usersList}
+                        usersLoading={usersLoading}
+                      />
                     )}
 
                     {activePanel === 'security' && (
