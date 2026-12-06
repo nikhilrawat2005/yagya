@@ -4,16 +4,22 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
+  CalendarClock,
   CheckCircle2,
   Eye,
   EyeOff,
   KeyRound,
+  LayoutDashboard,
   Lock,
   LogOut,
   Mail,
+  Minus,
+  Plus,
+  Receipt,
   Shield,
   ShoppingBag,
   Sparkles,
+  Trash2,
   User as UserIcon,
 } from 'lucide-react';
 import {
@@ -28,8 +34,11 @@ import {
 import { useAuth } from '@/components/auth/AuthProvider';
 import { createGoogleProvider, getFirebaseAuth } from '@/lib/firebase/config';
 import { saveUserProfile, splitFullName, type UserProfile } from '@/lib/supabase/users';
+import { fetchLiveCatalog } from '@/lib/supabase/catalog';
+import type { Product } from '@/data/products';
 import { validatePasswordStrength } from '@/lib/validation/schemas';
 import { UserOrdersPanel } from '@/components/auth/UserOrdersPanel';
+import { ProductImageWithFallback } from '@/components/ui/ProductImageWithFallback';
 import { useCartStore } from '@/lib/store/cartStore';
 import { siteConfig } from '@/config/site';
 import { PageBackgroundSet } from '@/components/editorial/PageBackgroundSet';
@@ -404,19 +413,44 @@ function PasswordSecurityCard({
   );
 }
 
+type UserPanel = 'dashboard' | 'cart' | 'orders' | 'preorders' | 'profile' | 'security';
+
 export function UserDashboardClient() {
   const router = useRouter();
   const { user, profile, loading, isAdmin, refreshProfile, signOut } = useAuth();
+
+  const [activePanel, setActivePanel] = useState<UserPanel>('dashboard');
+  const [preOrderProducts, setPreOrderProducts] = useState<Product[]>([]);
+  const [loadingPreOrders, setLoadingPreOrders] = useState(true);
 
   const cartItems = useCartStore((s) => s.items);
   const totalItems = useCartStore((s) => s.getTotalItems());
   const subtotal = useCartStore((s) => s.getSubtotalInr());
   const freeShippingProgress = useCartStore((s) => s.getFreeShippingProgress());
   const openCart = useCartStore((s) => s.openCart);
+  const updateQuantity = useCartStore((s) => s.updateQuantity);
+  const removeItem = useCartStore((s) => s.removeItem);
   const freeThreshold = siteConfig.operations.freeShippingThresholdInr;
 
   useEffect(() => {
     void useCartStore.persist.rehydrate();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchLiveCatalog()
+      .then((products) => {
+        if (active) {
+          setPreOrderProducts(products.filter((p) => p.comingSoon));
+          setLoadingPreOrders(false);
+        }
+      })
+      .catch(() => {
+        if (active) setLoadingPreOrders(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -440,6 +474,20 @@ export function UserDashboardClient() {
   const displayFirstName =
     profile?.firstName || splitFullName(user.displayName).firstName || user.email?.split('@')[0];
 
+  const navItems: Array<{
+    id: UserPanel;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
+  }> = [
+    { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
+    { id: 'cart', label: 'My Cart', icon: ShoppingBag, badge: totalItems },
+    { id: 'orders', label: 'Orders & Tracking', icon: Receipt },
+    { id: 'preorders', label: 'Pre-Orders', icon: CalendarClock, badge: preOrderProducts.length },
+    { id: 'profile', label: 'Edit Profile', icon: UserIcon },
+    { id: 'security', label: 'Change Password', icon: KeyRound },
+  ];
+
   return (
     <PageBackgroundSet
       page="signature"
@@ -450,165 +498,405 @@ export function UserDashboardClient() {
           chapterLabel: 'My Dashboard',
           compact: true,
           content: (
-            <div className="max-w-5xl mx-auto space-y-6 pt-2 sm:pt-4">
-              {/* Top Member Header */}
-              <OatSheet tone="medium" interactive={false} className="p-6 sm:p-7">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-[6px] bg-flame/20 border border-flame/45 flex items-center justify-center text-peach shrink-0">
-                      <UserIcon className="w-6 h-6" aria-hidden="true" />
-                    </div>
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <span className="font-ui-label text-[10px] text-peach">
-                          My Dashboard
-                        </span>
-                        <span className="font-ui-label text-[9px] px-2 py-0.5 rounded-[4px] bg-[#252905]/85 text-sage border border-sage/40">
+            <div className="max-w-6xl mx-auto pt-2 sm:pt-4">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                {/* Left Sidebar Navigation */}
+                <aside className="lg:col-span-3 lg:sticky lg:top-24">
+                  <OatSheet tone="medium" interactive={false} className="p-4 sm:p-5 space-y-4">
+                    <div className="flex items-center gap-3 pb-3.5 border-b border-white/15">
+                      <div className="w-10 h-10 rounded-[6px] bg-flame/20 border border-flame/45 flex items-center justify-center text-peach shrink-0">
+                        <UserIcon className="w-5 h-5" aria-hidden="true" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="font-ui-label text-[9px] text-peach block">
                           {isAdmin ? 'Admin Account' : 'Pantry Member'}
                         </span>
+                        <p className="text-xs font-semibold text-oat truncate">
+                          {displayFirstName}
+                        </p>
+                        <p className="text-[11px] text-sand/85 truncate">{user.email}</p>
                       </div>
-                      <h1 className="font-display text-3xl sm:text-4xl text-oat font-medium leading-none">
-                        Welcome, {displayFirstName}
-                      </h1>
-                      <p className="text-xs text-sand mt-1">{user.email}</p>
                     </div>
-                  </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    {isAdmin && (
-                      <GlowButton href="/admin" variant="cta" size="sm">
-                        <Shield className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Open Admin Dashboard</span>
-                      </GlowButton>
-                    )}
-                    <GlowButton
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={async () => {
-                        await signOut();
-                        router.push('/');
-                      }}
+                    <nav
+                      aria-label="Account sections"
+                      className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0"
                     >
-                      <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Sign Out</span>
-                    </GlowButton>
-                  </div>
-                </div>
-              </OatSheet>
-
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {/* Profile & Account Details Form */}
-                <div className="lg:col-span-7">
-                  <ProfileSettingsForm
-                    key={`${user.uid}-${profile?.updatedAt ?? 'init'}`}
-                    user={user}
-                    profile={profile}
-                    providerIds={providerIds}
-                    refreshProfile={refreshProfile}
-                  />
-                </div>
-
-                {/* Right Column: Password Security + Bag Summary */}
-                <div className="lg:col-span-5 space-y-5">
-                  <PasswordSecurityCard
-                    user={user}
-                    profile={profile}
-                    hasGoogle={hasGoogle}
-                    hasPassword={hasPassword}
-                    refreshProfile={refreshProfile}
-                  />
-
-                  <OatSheet tone="subtle" interactive={false} className="p-6 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-peach">
-                        <ShoppingBag className="w-4 h-4" aria-hidden="true" />
-                        <h2 className="font-display text-xl text-oat font-medium">
-                          Your Harvest Bag
-                        </h2>
-                      </div>
-                      <span className="font-ui-label text-[10px] text-sand tabular-nums">
-                        {totalItems} items
-                      </span>
-                    </div>
-
-                    <div className="text-xs text-sand space-y-2 tabular-nums">
-                      <div className="flex justify-between">
-                        <span>Current Subtotal</span>
-                        <span className="font-semibold text-oat">
-                          {subtotal !== null
-                            ? `${siteConfig.currencySymbol}${subtotal}`
-                            : 'Price coming soon'}
-                        </span>
-                      </div>
-                      {freeThreshold !== null && freeShippingProgress !== null && subtotal !== null && (
-                        <>
-                          <div className="w-full bg-oat/10 rounded-[2px] h-1.5 overflow-hidden">
-                            <div
-                              className="h-full bg-flame transition-[width] duration-300"
-                              style={{ width: `${freeShippingProgress}%` }}
-                            />
-                          </div>
-                          <p className="text-[11px] text-sand/90">
-                            {subtotal >= freeThreshold
-                              ? 'Free dispatch unlocked on your bag.'
-                              : `Add ${siteConfig.currencySymbol}${freeThreshold - subtotal} more for free dispatch.`}
-                          </p>
-                        </>
-                      )}
-                    </div>
-
-                    {cartItems.length > 0 && (
-                      <ul className="space-y-2 max-h-44 overflow-y-auto pr-1 pt-1 border-t border-white/10">
-                        {cartItems.map((ci) => (
-                          <li
-                            key={`${ci.product.id}-${ci.variant.id}`}
-                            className="flex items-center justify-between gap-2 text-xs text-sand tabular-nums"
+                      {navItems.map((item) => {
+                        const Icon = item.icon;
+                        const active = activePanel === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setActivePanel(item.id)}
+                            aria-current={active ? 'page' : undefined}
+                            className={`flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-[6px] text-xs font-medium transition-colors whitespace-nowrap cursor-pointer shrink-0 lg:w-full ${
+                              active
+                                ? 'bg-flame text-navy font-semibold shadow-sm'
+                                : 'bg-oat/[0.06] text-oat hover:bg-oat/[0.14] border border-white/10'
+                            }`}
                           >
-                            <span className="truncate">
-                              <strong className="text-oat font-medium">{ci.product.name}</strong>{' '}
-                              <span className="text-sand/80">
-                                ({ci.variant.weight} × {ci.quantity})
-                              </span>
+                            <span className="inline-flex items-center gap-2.5">
+                              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              <span>{item.label}</span>
                             </span>
-                            {ci.variant.priceInr !== null && (
-                              <span className="text-peach font-medium shrink-0">
-                                {siteConfig.currencySymbol}{ci.variant.priceInr * ci.quantity}
+                            {typeof item.badge === 'number' && item.badge > 0 && (
+                              <span
+                                className={`font-ui-label text-[10px] px-2 py-0.5 rounded-[4px] tabular-nums ${
+                                  active
+                                    ? 'bg-navy/15 text-navy font-semibold'
+                                    : 'bg-oat/15 text-peach'
+                                }`}
+                              >
+                                {item.badge}
                               </span>
                             )}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                          </button>
+                        );
+                      })}
+                    </nav>
 
-                    <div className="flex flex-wrap gap-2.5">
-                      <GlowButton type="button" variant="secondary" size="sm" onClick={openCart}>
-                        View Bag
-                      </GlowButton>
-                      {cartItems.length > 0 ? (
-                        <GlowButton href="/checkout" variant="cta" size="sm">
-                          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Proceed to Checkout</span>
-                        </GlowButton>
-                      ) : (
-                        <GlowButton href="/shop" variant="cta" size="sm">
-                          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Browse Harvests</span>
+                    <div className="pt-3 border-t border-white/15 flex lg:flex-col gap-2">
+                      {isAdmin && (
+                        <GlowButton
+                          href="/admin"
+                          variant="cta"
+                          size="sm"
+                          className="w-full justify-start"
+                        >
+                          <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Admin Dashboard</span>
                         </GlowButton>
                       )}
+                      <GlowButton
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="w-full justify-start"
+                        onClick={async () => {
+                          await signOut();
+                          router.push('/');
+                        }}
+                      >
+                        <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Sign Out</span>
+                      </GlowButton>
                     </div>
-
-                    <p className="text-[11px] text-sand/85 pt-2 border-t border-white/15">
-                      Questions about an order?{' '}
-                      <Link href="/contact" className="text-peach hover:text-oat underline underline-offset-4">
-                        Message {siteConfig.brandName}
-                      </Link>
-                    </p>
                   </OatSheet>
+                </aside>
+
+                {/* Main Content Area */}
+                <div className="lg:col-span-9 space-y-5">
+                  {activePanel === 'dashboard' && (
+                    <>
+                      <OatSheet tone="medium" interactive={false} className="p-6 sm:p-7">
+                        <span className="font-ui-label text-[10px] text-peach block mb-1">
+                          Member Account
+                        </span>
+                        <h1 className="font-display text-3xl sm:text-4xl text-oat font-medium leading-none">
+                          Welcome back, {displayFirstName}
+                        </h1>
+                        <p className="text-xs sm:text-sm text-sand mt-2 max-w-xl">
+                          Manage your Harvest Bag, track live orders, check upcoming pre-order harvests, or update your profile and password.
+                        </p>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5 mt-5 border-t border-white/15">
+                          <button
+                            type="button"
+                            onClick={() => setActivePanel('cart')}
+                            className="p-3.5 rounded-[6px] bg-oat/[0.06] border border-white/15 hover:border-peach/50 text-left transition-colors cursor-pointer"
+                          >
+                            <span className="font-ui-label text-[10px] text-peach block">My Cart</span>
+                            <span className="font-display text-2xl text-oat font-semibold tabular-nums">
+                              {totalItems}
+                            </span>
+                            <span className="text-[11px] text-sand block">
+                              {subtotal !== null ? `${siteConfig.currencySymbol}${subtotal}` : 'View bag'}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setActivePanel('orders')}
+                            className="p-3.5 rounded-[6px] bg-oat/[0.06] border border-white/15 hover:border-peach/50 text-left transition-colors cursor-pointer"
+                          >
+                            <span className="font-ui-label text-[10px] text-peach block">Orders</span>
+                            <span className="font-display text-xl text-oat font-semibold block mt-0.5">
+                              Track
+                            </span>
+                            <span className="text-[11px] text-sand block">Live status</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setActivePanel('preorders')}
+                            className="p-3.5 rounded-[6px] bg-oat/[0.06] border border-white/15 hover:border-peach/50 text-left transition-colors cursor-pointer"
+                          >
+                            <span className="font-ui-label text-[10px] text-peach block">Pre-Orders</span>
+                            <span className="font-display text-2xl text-oat font-semibold tabular-nums">
+                              {preOrderProducts.length}
+                            </span>
+                            <span className="text-[11px] text-sand block">Upcoming</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setActivePanel('profile')}
+                            className="p-3.5 rounded-[6px] bg-oat/[0.06] border border-white/15 hover:border-peach/50 text-left transition-colors cursor-pointer"
+                          >
+                            <span className="font-ui-label text-[10px] text-peach block">Profile</span>
+                            <span className="font-display text-xl text-oat font-semibold block mt-0.5">
+                              {profile?.profileCompleted ? 'Verified' : 'Setup'}
+                            </span>
+                            <span className="text-[11px] text-sand block">Edit details</span>
+                          </button>
+                        </div>
+                      </OatSheet>
+
+                      <UserOrdersPanel user={user} />
+                    </>
+                  )}
+
+                  {activePanel === 'cart' && (
+                    <OatSheet tone="subtle" interactive={false} className="p-6 sm:p-7 space-y-5">
+                      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/15">
+                        <div className="flex items-center gap-2.5">
+                          <ShoppingBag className="w-5 h-5 text-peach" aria-hidden="true" />
+                          <div>
+                            <h2 className="font-display text-2xl text-oat font-medium leading-none">
+                              My Harvest Bag ({totalItems})
+                            </h2>
+                            <p className="text-xs text-sand mt-1">
+                              Review items in your cart, adjust quantities, or proceed to checkout.
+                            </p>
+                          </div>
+                        </div>
+                        <GlowButton type="button" variant="secondary" size="sm" onClick={openCart}>
+                          Open Bag Drawer
+                        </GlowButton>
+                      </div>
+
+                      {cartItems.length === 0 ? (
+                        <div className="py-8 text-center space-y-3">
+                          <p className="text-sm text-sand">Your Harvest Bag is currently empty.</p>
+                          <GlowButton href="/shop" variant="cta" size="sm">
+                            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Explore Collection</span>
+                          </GlowButton>
+                        </div>
+                      ) : (
+                        <>
+                          <ul className="space-y-3">
+                            {cartItems.map((ci) => (
+                              <li
+                                key={ci.id}
+                                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-[6px] bg-[#141C2B]/65 border border-white/15"
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <div className="relative w-14 h-14 rounded-[4px] overflow-hidden bg-navy/40 border border-white/15 shrink-0">
+                                    <ProductImageWithFallback
+                                      src={ci.product.images[0]?.src || ''}
+                                      alt={ci.product.name}
+                                      fill
+                                      sizes="56px"
+                                      className="object-cover"
+                                    />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <Link
+                                      href={`/product/${ci.product.slug}`}
+                                      className="text-sm font-medium text-oat hover:text-peach truncate block"
+                                    >
+                                      {ci.product.name}
+                                    </Link>
+                                    <p className="text-xs text-sand/85">
+                                      Pack: {ci.variant.weight}
+                                      {ci.variant.priceInr !== null
+                                        ? ` · ${siteConfig.currencySymbol}${ci.variant.priceInr} each`
+                                        : ''}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center justify-between sm:justify-end gap-3">
+                                  <div className="flex items-center rounded-[4px] border border-white/25 bg-oat/[0.06]">
+                                    <button
+                                      type="button"
+                                      onClick={() => updateQuantity(ci.id, -1)}
+                                      aria-label={`Decrease ${ci.product.name} quantity`}
+                                      className="w-8 h-8 flex items-center justify-center text-oat hover:text-peach cursor-pointer"
+                                    >
+                                      <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                                    </button>
+                                    <span className="w-8 text-center text-xs font-semibold text-oat tabular-nums">
+                                      {ci.quantity}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => updateQuantity(ci.id, 1)}
+                                      aria-label={`Increase ${ci.product.name} quantity`}
+                                      className="w-8 h-8 flex items-center justify-center text-oat hover:text-peach cursor-pointer"
+                                    >
+                                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                                    </button>
+                                  </div>
+
+                                  {ci.variant.priceInr !== null && (
+                                    <span className="text-sm font-semibold text-peach tabular-nums min-w-[64px] text-right">
+                                      {siteConfig.currencySymbol}{ci.variant.priceInr * ci.quantity}
+                                    </span>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => removeItem(ci.id)}
+                                    aria-label={`Remove ${ci.product.name} from bag`}
+                                    className="p-2 text-sand/80 hover:text-flame cursor-pointer"
+                                  >
+                                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                                  </button>
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+
+                          <div className="pt-4 border-t border-white/15 space-y-3">
+                            <div className="flex justify-between items-baseline text-sm tabular-nums">
+                              <span className="text-sand">Bag Subtotal</span>
+                              <span className="font-display text-2xl text-peach font-semibold">
+                                {subtotal !== null
+                                  ? `${siteConfig.currencySymbol}${subtotal}`
+                                  : 'Confirmed at checkout'}
+                              </span>
+                            </div>
+
+                            {freeThreshold !== null && freeShippingProgress !== null && subtotal !== null && (
+                              <div className="space-y-1.5">
+                                <div className="w-full bg-oat/10 rounded-[2px] h-1.5 overflow-hidden">
+                                  <div
+                                    className="h-full bg-flame transition-[width] duration-300"
+                                    style={{ width: `${freeShippingProgress}%` }}
+                                  />
+                                </div>
+                                <p className="text-xs text-sand/90">
+                                  {subtotal >= freeThreshold
+                                    ? 'Free dispatch unlocked on your bag.'
+                                    : `Add ${siteConfig.currencySymbol}${freeThreshold - subtotal} more for free dispatch.`}
+                                </p>
+                              </div>
+                            )}
+
+                            <div className="flex flex-wrap gap-3 pt-1">
+                              <GlowButton href="/checkout" variant="cta" size="sm">
+                                Proceed to Checkout
+                              </GlowButton>
+                              <GlowButton href="/shop" variant="secondary" size="sm">
+                                Continue Shopping
+                              </GlowButton>
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </OatSheet>
+                  )}
+
+                  {activePanel === 'orders' && <UserOrdersPanel user={user} />}
+
+                  {activePanel === 'preorders' && (
+                    <OatSheet tone="subtle" interactive={false} className="p-6 sm:p-7 space-y-5">
+                      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/15">
+                        <div className="flex items-center gap-2.5">
+                          <CalendarClock className="w-5 h-5 text-peach" aria-hidden="true" />
+                          <div>
+                            <h2 className="font-display text-2xl text-oat font-medium leading-none">
+                              Pre-Orders &amp; Upcoming Harvests
+                            </h2>
+                            <p className="text-xs text-sand mt-1">
+                              Seasonal or small-batch harvests open for advance enquiry and reservation.
+                            </p>
+                          </div>
+                        </div>
+                        <GlowButton href="/contact" variant="secondary" size="sm">
+                          Enquire for Batch
+                        </GlowButton>
+                      </div>
+
+                      {loadingPreOrders ? (
+                        <div className="space-y-3">
+                          <Skeleton className="h-20 w-full" />
+                          <Skeleton className="h-20 w-full" />
+                        </div>
+                      ) : preOrderProducts.length === 0 ? (
+                        <div className="py-8 text-center space-y-3">
+                          <p className="text-sm text-sand max-w-md mx-auto">
+                            All 35 seasonal harvests in our catalog are currently in stock for regular ordering. Need a bulk or custom advance batch? Reach out directly.
+                          </p>
+                          <div className="flex flex-wrap justify-center gap-2.5">
+                            <GlowButton href="/shop" variant="cta" size="sm">
+                              Shop In-Stock Harvests
+                            </GlowButton>
+                            <GlowButton href="/contact" variant="secondary" size="sm">
+                              Request Custom Pre-Order
+                            </GlowButton>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {preOrderProducts.map((p) => (
+                            <div
+                              key={p.id}
+                              className="p-4 rounded-[6px] bg-[#141C2B]/65 border border-white/15 flex items-center gap-3.5"
+                            >
+                              <div className="relative w-16 h-16 rounded-[4px] overflow-hidden bg-navy/40 border border-white/15 shrink-0">
+                                <ProductImageWithFallback
+                                  src={p.images[0]?.src || ''}
+                                  alt={p.name}
+                                  fill
+                                  sizes="64px"
+                                  className="object-cover"
+                                />
+                              </div>
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <span className="font-ui-label text-[9px] px-2 py-0.5 rounded-[4px] bg-flame/20 text-peach border border-flame/40 inline-block">
+                                  Pre-Order / Coming Soon
+                                </span>
+                                <h3 className="text-sm font-medium text-oat truncate">{p.name}</h3>
+                                <Link
+                                  href={`/product/${p.slug}`}
+                                  className="text-xs text-peach hover:text-oat underline underline-offset-4 inline-block"
+                                >
+                                  View Details &amp; Request
+                                </Link>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </OatSheet>
+                  )}
+
+                  {activePanel === 'profile' && (
+                    <ProfileSettingsForm
+                      key={`${user.uid}-${profile?.updatedAt ?? 'init'}`}
+                      user={user}
+                      profile={profile}
+                      providerIds={providerIds}
+                      refreshProfile={refreshProfile}
+                    />
+                  )}
+
+                  {activePanel === 'security' && (
+                    <PasswordSecurityCard
+                      user={user}
+                      profile={profile}
+                      hasGoogle={hasGoogle}
+                      hasPassword={hasPassword}
+                      refreshProfile={refreshProfile}
+                    />
+                  )}
                 </div>
               </div>
-
-              <UserOrdersPanel user={user} />
             </div>
           ),
         },
