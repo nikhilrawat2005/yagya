@@ -24,6 +24,11 @@ export const contactPayloadSchema = z
   .object({
     name: z.string().trim().min(2, 'Please enter your full name (at least 2 characters).').max(100),
     email: z.string().trim().email('Please enter a valid email address.').max(254),
+    phone: z.string().trim().max(20).optional(),
+    subject: z
+      .enum(['general', 'order-claim', 'bulk-enquiry', 'dpdp-privacy'])
+      .optional()
+      .default('general'),
     message: z
       .string()
       .trim()

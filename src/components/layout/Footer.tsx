@@ -65,18 +65,18 @@ export function Footer() {
                 </span>
               </div>
             </Link>
-            <p className="text-xs text-sand/90 leading-relaxed max-w-xs">
+            <p className="text-xs text-sand leading-relaxed max-w-xs">
               {siteConfig.description}
             </p>
             {siteConfig.legalEntityName && (
-              <p className="text-[11px] text-sand/85">{siteConfig.legalEntityName}</p>
+              <p className="text-[11px] text-sand">{siteConfig.legalEntityName}</p>
             )}
             {siteConfig.gstin && (
-              <p className="text-[11px] text-sand/85">GSTIN: {siteConfig.gstin}</p>
+              <p className="text-[11px] text-sand">GSTIN: {siteConfig.gstin}</p>
             )}
-            {siteConfig.fssaiLicenseNo && (
-              <p className="text-[11px] text-sand/85">FSSAI: {siteConfig.fssaiLicenseNo}</p>
-            )}
+            <p className="text-[11px] text-sand">
+              FSSAI: {siteConfig.fssaiLicenseNo ?? siteConfig.fssaiStatusText}
+            </p>
           </div>
 
           {/* Shop Categories */}
@@ -153,23 +153,23 @@ export function Footer() {
                 </a>
               </li>
               {siteConfig.registeredAddress && (
-                <li className="text-[11px] text-sand/85 leading-relaxed">
+                <li className="text-[11px] text-sand leading-relaxed">
                   {siteConfig.registeredAddress}
                 </li>
               )}
               {siteConfig.supportHours && (
-                <li className="text-[11px] text-sand/85">{siteConfig.supportHours}</li>
+                <li className="text-[11px] text-sand">{siteConfig.supportHours}</li>
               )}
             </ul>
           </div>
         </div>
 
         {/* Disclaimer & Copyright */}
-        <div className="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px] text-sand/90">
+        <div className="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px] text-sand">
           <p className="max-w-2xl leading-relaxed">
             {siteConfig.disclaimers.healthAndMedical}
           </p>
-          <span className="whitespace-nowrap shrink-0">
+          <span className="leading-relaxed">
             © {new Date().getFullYear()} {siteConfig.legalEntityName}
           </span>
         </div>

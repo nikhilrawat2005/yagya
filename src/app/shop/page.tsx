@@ -8,21 +8,15 @@ export const metadata: Metadata = {
   title: 'Shop Pantry Collection',
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
-async function ShopContent({
-  searchParams,
-}: {
-  searchParams: Promise<{ category?: string }>;
-}) {
-  const resolvedParams = await searchParams;
+async function ShopContent() {
   const [products, categories] = await Promise.all([getProducts(), getCategories()]);
 
   return (
     <ShopClient
       products={products}
       categories={categories}
-      initialCategory={resolvedParams.category}
     />
   );
 }
@@ -44,14 +38,10 @@ function ShopLoadingFallback() {
   );
 }
 
-export default function ShopPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ category?: string }>;
-}) {
+export default function ShopPage() {
   return (
     <Suspense fallback={<ShopLoadingFallback />}>
-      <ShopContent searchParams={searchParams} />
+      <ShopContent />
     </Suspense>
   );
 }

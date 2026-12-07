@@ -33,6 +33,11 @@ export interface OrderResult {
   timestamp: string;
   trackingNumber: string;
   totalInr?: number | null;
+  status?: string;
+  requiresPayment?: boolean;
+  razorpayOrderId?: string | null;
+  razorpayKeyId?: string | null;
+  amountPaise?: number | null;
 }
 
 export async function getProducts(): Promise<Product[]> {
@@ -119,9 +124,14 @@ export async function createOrder(input: OrderInput): Promise<OrderResult> {
       return {
         orderId: serverOrder.orderId,
         success: true,
-        timestamp: serverOrder.createdAt,
+        timestamp: serverOrder.timestamp || serverOrder.createdAt || new Date().toISOString(),
         trackingNumber: serverOrder.trackingNumber,
         totalInr: serverOrder.totalInr,
+        status: serverOrder.status,
+        requiresPayment: serverOrder.requiresPayment,
+        razorpayOrderId: serverOrder.razorpayOrderId,
+        razorpayKeyId: serverOrder.razorpayKeyId,
+        amountPaise: serverOrder.amountPaise,
       };
     }
   }

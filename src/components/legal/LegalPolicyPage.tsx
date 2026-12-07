@@ -83,7 +83,7 @@ export function LegalPolicyPage({
   eyebrow,
   title,
   subtitle,
-  effectiveDate = 'Effective from the date of launch of the Website.',
+  effectiveDate = 'Effective Date: 7 December 2026.',
   backgroundPage = 'policies',
   sections,
 }: LegalPolicyPageProps) {

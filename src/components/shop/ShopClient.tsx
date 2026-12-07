@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Search, X, SlidersHorizontal } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { Product } from '@/data/products';
@@ -36,6 +37,8 @@ const CATEGORY_ROUTES: Record<string, string> = {
 };
 
 export function ShopClient({ products, categories, initialCategory }: ShopClientProps) {
+  const searchParams = useSearchParams();
+  const urlCategory = searchParams.get('category') || initialCategory || 'all';
   const showPrices = siteConfig.featureFlags.showPrices;
   const showRatings = siteConfig.featureFlags.showRatingsAndReviews;
 
@@ -47,7 +50,7 @@ export function ShopClient({ products, categories, initialCategory }: ShopClient
     return Math.ceil(maxVal / 100) * 100;
   }, [products]);
 
-  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory || 'all');
+  const [selectedCategory, setSelectedCategory] = useState<string>(urlCategory);
   const [selectedSort, setSelectedSort] = useState<string>('featured');
   const [maxPrice, setMaxPrice] = useState<number>(catalogCeiling);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -180,14 +183,14 @@ export function ShopClient({ products, categories, initialCategory }: ShopClient
 
               {/* Unified Filter Bar */}
               <OatSheet tone="subtle" interactive={false} className="p-3.5 sm:p-4">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                  <div className="overflow-x-auto pb-1 lg:pb-0 -mx-1 px-1">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 min-w-0">
+                  <div className="overflow-x-auto pb-1 lg:pb-0 min-w-0">
                     <AnimatedTabs
                       tabs={categoryTabs}
                       activeTab={selectedCategory}
                       onChange={setSelectedCategory}
                       layoutId="shop-category-tabs"
-                      className="flex-nowrap sm:flex-wrap"
+                      className="flex-wrap"
                     />
                   </div>
 

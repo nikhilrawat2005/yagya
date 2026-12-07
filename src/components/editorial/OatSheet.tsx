@@ -9,6 +9,7 @@ export interface OatSheetProps {
   children: React.ReactNode;
   tone?: OatSheetTone;
   interactive?: boolean;
+  immediate?: boolean;
   delay?: number;
   className?: string;
   as?: 'div' | 'article' | 'aside' | 'blockquote';
@@ -29,6 +30,7 @@ export function OatSheet({
   children,
   tone = 'medium',
   interactive = true,
+  immediate = false,
   delay = 0,
   className = '',
   as = 'div',
@@ -45,7 +47,7 @@ export function OatSheet({
 
   return (
     <MotionTag
-      initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+      initial={prefersReducedMotion || immediate ? false : { opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-48px' }}
       transition={{

@@ -9,6 +9,16 @@ export interface StoredOrderItem {
   priceInr: number | null;
 }
 
+export type OrderStatus =
+  | 'pending_payment'
+  | 'confirmed'
+  | 'packed'
+  | 'dispatched'
+  | 'shipped'
+  | 'delivered'
+  | 'failed'
+  | 'cancelled';
+
 export interface StoredOrder {
   orderId: string;
   trackingNumber: string;
@@ -23,7 +33,9 @@ export interface StoredOrder {
   paymentMethod: string;
   items: StoredOrderItem[];
   totalInr: number | null;
-  status: 'confirmed' | 'dispatched' | 'delivered';
+  status: OrderStatus;
+  razorpayOrderId?: string | null;
+  razorpayPaymentId?: string | null;
   createdAt: string;
 }
 
@@ -106,7 +118,9 @@ export interface OrderRow {
   payment_method: string;
   items: StoredOrderItem[] | null;
   total_inr: number | null;
-  status: 'confirmed' | 'dispatched' | 'delivered';
+  status: OrderStatus;
+  razorpay_order_id?: string | null;
+  razorpay_payment_id?: string | null;
   created_at: string;
 }
 
@@ -288,6 +302,8 @@ export function orderRowToStoredOrder(row: OrderRow): StoredOrder {
     items: Array.isArray(row.items) ? row.items : [],
     totalInr: row.total_inr != null ? Number(row.total_inr) : null,
     status: row.status || 'confirmed',
+    razorpayOrderId: row.razorpay_order_id ?? null,
+    razorpayPaymentId: row.razorpay_payment_id ?? null,
     createdAt: row.created_at,
   };
 }

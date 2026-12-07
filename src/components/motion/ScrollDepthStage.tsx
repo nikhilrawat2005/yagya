@@ -38,7 +38,7 @@ export function ScrollDepthStage({
 
   const rotateX = useTransform(scrollYProgress, [0, 1], [initialTiltDeg, 0]);
   const scale = useTransform(scrollYProgress, [0, 1], [initialScale, 1]);
-  const opacity = useTransform(scrollYProgress, [0, 0.3, 1], [0.55, 0.92, 1]);
+  const opacity = useTransform(scrollYProgress, [0, 0.3, 1], [0.94, 0.98, 1]);
   const y = useTransform(scrollYProgress, [0, 1], [28, 0]);
 
   const disableMotion = isClient && Boolean(shouldReduceMotion);

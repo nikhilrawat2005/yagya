@@ -78,6 +78,9 @@ export async function createRazorpayOrderServerSide(params: {
       amount: amountPaise,
       currency: 'INR',
       receipt: params.receiptId,
+      notes: {
+        yagyaOrderId: params.receiptId,
+      },
     }),
     cache: 'no-store',
   });

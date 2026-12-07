@@ -179,6 +179,13 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
                   className="lg:col-span-6 flex flex-col rounded-[8px] border border-white/20 bg-[#141C2B]/75 backdrop-blur-[14px] p-5 sm:p-7"
                 >
             <div className="flex flex-wrap items-center gap-3 mb-2">
+              <span
+                className="inline-flex items-center justify-center w-4 h-4 rounded-[2px] border border-[#4ade80] shrink-0"
+                title="100% Vegetarian"
+                aria-label="100% Vegetarian food item"
+              >
+                <span className="w-2 h-2 rounded-full bg-[#4ade80]" />
+              </span>
               <span className="font-ui-label text-[11px] text-peach">
                 {metaSubtitle}
               </span>
@@ -535,14 +542,20 @@ export function ProductDetailClient({ product, relatedProducts }: ProductDetailC
                   )}
 
                   {activeTab === 'storage' && product.storage && (
-                    <p className="text-sm text-apricot/95 leading-relaxed">{product.storage}</p>
+                    <div className="space-y-2.5 text-sm text-apricot/95 leading-relaxed">
+                      <p>{product.storage}</p>
+                      <p className="text-xs text-sand">
+                        <strong className="text-oat">Best Before / Shelf Life:</strong>{' '}
+                        {product.shelfLife ?? 'Refer to batch-specific date printed on the physical glass jar label.'}
+                      </p>
+                    </div>
                   )}
                 </AnimatedTabPanel>
               </div>
             )}
 
             {/* Health, Natural Variation & Glass Jar Disclaimers */}
-            <div className="mt-6 pt-4 border-t border-white/10 space-y-1.5 text-[11px] text-sand/85 leading-relaxed">
+            <div className="mt-6 pt-4 border-t border-white/10 space-y-1.5 text-[11px] text-sand leading-relaxed">
               <p>{siteConfig.disclaimers.nutritionIndicative}</p>
               <p>{siteConfig.disclaimers.naturalVariation}</p>
               <p>{siteConfig.disclaimers.healthAndMedical}</p>

@@ -139,7 +139,14 @@ export interface ServerOrderResponse {
   orderId: string;
   trackingNumber: string;
   totalInr: number | null;
-  createdAt: string;
+  status?: string;
+  requiresPayment?: boolean;
+  razorpayOrderId?: string | null;
+  razorpayKeyId?: string | null;
+  amountPaise?: number | null;
+  currency?: string;
+  createdAt?: string;
+  timestamp?: string;
 }
 
 export async function recordOrderAndSubtractStock(

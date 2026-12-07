@@ -24,13 +24,12 @@ function getSessionSecret(): string {
   if (configured && configured.length >= 32) {
     return configured;
   }
-  // Ephemeral fallback when SESSION_SECRET is not explicitly provisioned
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('SESSION_SECRET must be configured with at least 32 characters in production.');
+  }
+  // Ephemeral per-process dev secret when SESSION_SECRET is unset locally
   if (!globalSecretStore.__yagyaEphemeralSessionSecret) {
-    const fallbackSeed =
-      process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-      process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim() ||
-      'dev-fallback-session-secret-change-in-prod';
-    globalSecretStore.__yagyaEphemeralSessionSecret = `yagya:${fallbackSeed}`;
+    globalSecretStore.__yagyaEphemeralSessionSecret = `dev-only:${crypto.randomUUID()}`;
   }
   return globalSecretStore.__yagyaEphemeralSessionSecret;
 }

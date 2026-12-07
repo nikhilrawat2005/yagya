@@ -12,6 +12,7 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com https://firebasestorage.googleapis.com https://stitch.googleapis.com",
   "connect-src 'self' https://*.supabase.co https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://firestore.googleapis.com https://*.firebaseio.com https://api.razorpay.com https://lumberjack.razorpay.com",
   "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://api.razorpay.com https://checkout.razorpay.com",
+  ...(isDev ? [] : ['upgrade-insecure-requests']),
 ].join('; ');
 
 const securityHeaders = [

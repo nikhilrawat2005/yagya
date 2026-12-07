@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import type { Product } from '@/data/products';
 import { verifyAdminRequest } from '@/lib/firebase/verifyToken';
@@ -53,6 +54,10 @@ export async function POST(request: Request) {
     if (error || !data) {
       return safeJsonError(500, 'Unable to save product to Supabase.', error);
     }
+
+    revalidatePath('/');
+    revalidatePath('/shop');
+    revalidatePath(`/product/${normalized.slug}`);
 
     return NextResponse.json({
       ok: true,

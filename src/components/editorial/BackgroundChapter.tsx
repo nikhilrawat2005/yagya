@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { getImageProps } from 'next/image';
 import {
   motion,
@@ -10,7 +11,11 @@ import {
   useTransform,
 } from 'motion/react';
 import type { ChapterTone } from '@/lib/assets';
-import { EmberDepthCanvas } from '@/components/3d/EmberDepthCanvas';
+
+const EmberDepthCanvas = dynamic(
+  () => import('@/components/3d/EmberDepthCanvas').then((m) => m.EmberDepthCanvas),
+  { ssr: false }
+);
 
 export type { ChapterTone };
 

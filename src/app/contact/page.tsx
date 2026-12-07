@@ -18,7 +18,13 @@ export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [formData, setFormData] = useState({ name: '', email: '', message: '', website: '' });
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    subject: 'general',
+    message: '',
+    website: '',
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const fssaiDisplay = siteConfig.fssaiLicenseNo ?? siteConfig.fssaiStatusText;
@@ -113,7 +119,7 @@ export default function ContactPage() {
                       <p className="text-xs text-apricot/90 leading-relaxed">
                         {siteConfig.registeredAddress}
                       </p>
-                      <p className="text-[11px] text-sand/85 mt-1.5">
+                      <p className="text-[11px] text-sand mt-1.5">
                         {siteConfig.legalEntityName}
                       </p>
                     </div>
@@ -205,7 +211,7 @@ export default function ContactPage() {
                               onClick={() => {
                                 setSubmitted(false);
                                 setErrors({});
-                                setFormData({ name: '', email: '', message: '', website: '' });
+                                setFormData({ name: '', email: '', subject: 'general', message: '', website: '' });
                               }}
                             >
                               Send Another Note
@@ -262,6 +268,29 @@ export default function ContactPage() {
                               }}
                               placeholder="aarav@example.com"
                             />
+
+                            <div>
+                              <label
+                                htmlFor="contact-subject"
+                                className="block font-ui-label text-[10px] text-peach mb-1.5"
+                              >
+                                Enquiry Topic
+                              </label>
+                              <select
+                                id="contact-subject"
+                                name="subject"
+                                value={formData.subject}
+                                onChange={(e) =>
+                                  setFormData({ ...formData, subject: e.target.value })
+                                }
+                                className="glow-input w-full bg-[#141C2B]/85 border border-white/25 rounded-[6px] px-3.5 py-2.5 text-xs text-oat cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-oat"
+                              >
+                                <option value="general">General / Product Question</option>
+                                <option value="order-claim">Order Support / 48h Damaged-Jar Claim</option>
+                                <option value="bulk-enquiry">Bulk &amp; Festive Gifting Enquiry</option>
+                                <option value="dpdp-privacy">Privacy / Data Request (DPDP Act 2023)</option>
+                              </select>
+                            </div>
 
                             <GlowTextarea
                               id="contact-msg"

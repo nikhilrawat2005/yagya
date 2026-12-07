@@ -1,11 +1,6 @@
 import 'server-only';
 import type { UserRole } from '@/lib/auth/roles';
 
-const DEFAULT_ADMIN_EMAILS = [
-  'yagyastore@gmail.com',
-  'nikhil2005114@gmail.com',
-] as const;
-
 export function getAdminEmails(): string[] {
   const envRaw = process.env.ADMIN_EMAILS || '';
   const fromEnv = envRaw
@@ -13,7 +8,7 @@ export function getAdminEmails(): string[] {
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
 
-  return Array.from(new Set([...DEFAULT_ADMIN_EMAILS, ...fromEnv]));
+  return Array.from(new Set(fromEnv));
 }
 
 export function isAdminEmail(email?: string | null): boolean {

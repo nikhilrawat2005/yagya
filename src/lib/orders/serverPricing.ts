@@ -12,6 +12,7 @@ export interface RequestedOrderItem {
 
 export interface ComputedOrderPricing {
   items: StoredOrderItem[];
+  itemsSummary: Array<{ label: string; quantity: number; lineTotalInr: number | null }>;
   subtotalInr: number | null;
   shippingFeeInr: number | null;
   codHandlingFeeInr: number | null;
@@ -72,6 +73,7 @@ export async function computeAuthoritativeOrder(
   const productMap = new Map(catalog.map((p) => [p.id, p]));
 
   const authoritativeItems: StoredOrderItem[] = [];
+  const itemsSummary: Array<{ label: string; quantity: number; lineTotalInr: number | null }> = [];
   let subtotal = 0;
   let allPricesAvailable = siteConfig.featureFlags.showPrices;
 
@@ -113,11 +115,17 @@ export async function computeAuthoritativeOrder(
       quantity: reqItem.quantity,
       priceInr: authoritativeUnitPrice,
     });
+    itemsSummary.push({
+      label: `${product.name} (${variant.weight})`,
+      quantity: reqItem.quantity,
+      lineTotalInr: authoritativeUnitPrice !== null ? authoritativeUnitPrice * reqItem.quantity : null,
+    });
   }
 
   if (!allPricesAvailable) {
     return {
       items: authoritativeItems,
+      itemsSummary,
       subtotalInr: null,
       shippingFeeInr: null,
       codHandlingFeeInr: null,
@@ -137,6 +145,7 @@ export async function computeAuthoritativeOrder(
 
   return {
     items: authoritativeItems,
+    itemsSummary,
     subtotalInr: subtotal,
     shippingFeeInr,
     codHandlingFeeInr,

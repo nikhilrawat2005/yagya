@@ -16,8 +16,8 @@
   --color-oat: #F6EFE2;        /* Oat White - primary text, sheets, line art */
   --color-ivory: #FAF5EA;      /* Soft Ivory - elevated highlights */
   --color-apricot: #FDE6C8;    /* Apricot Mist - warm secondary text, strokes */
-  --color-sand: #E9D7BC;       /* Warm Sand - accessible muted text (>= 7.5:1) */
-  --color-peach: #FBC98A;      /* Peach Glow - subtle highlights & numerals */
+  --color-sand: #EFE0C9;       /* Warm Sand - accessible muted text (>= 8.5:1) */
+  --color-peach: #FFD59E;      /* Peach Glow - subtle highlights & numerals (>= 7:1) */
   --color-sage: #8FB382;       /* Botanical Sage - verified & free-shipping badges */
 
   /* Brand Accent (from attached Diya Flame logo, used sparingly) */
@@ -79,6 +79,7 @@
     background-color: var(--color-navy);
     color: var(--color-oat);
     color-scheme: dark;
+    overflow-x: clip;
     touch-action: manipulation;
     -webkit-tap-highlight-color: rgba(223, 127, 37, 0.2);
   }
@@ -93,7 +94,7 @@
     background-color: var(--color-navy);
     color: var(--color-oat);
     font-family: var(--font-sans);
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   h1,

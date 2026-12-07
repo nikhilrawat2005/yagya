@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { products as baselineProducts } from '@/data/products';
 import { verifyAdminRequest } from '@/lib/firebase/verifyToken';
@@ -43,6 +44,9 @@ export async function POST(request: Request) {
         return safeJsonError(500, 'Unable to insert baseline catalog rows.', insertError);
       }
     }
+
+    revalidatePath('/');
+    revalidatePath('/shop');
 
     return NextResponse.json({
       ok: true,

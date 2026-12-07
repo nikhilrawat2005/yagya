@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -17,8 +18,12 @@ import {
 } from 'lucide-react';
 import { BackgroundChapter } from '@/components/editorial/BackgroundChapter';
 import { ChapterIndex, type ChapterDefinition } from '@/components/editorial/ChapterIndex';
-import { DailyBowlBuilder } from '@/components/editorial/DailyBowlBuilder';
 import { OatSheet } from '@/components/editorial/OatSheet';
+
+const DailyBowlBuilder = dynamic(
+  () => import('@/components/editorial/DailyBowlBuilder').then((m) => m.DailyBowlBuilder),
+  { ssr: false }
+);
 import { GlowButton } from '@/components/ui/GlowButton';
 import { ProductCard } from '@/components/product/ProductCard';
 import { ProductImageWithFallback } from '@/components/ui/ProductImageWithFallback';
@@ -158,8 +163,8 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
         enableVanta
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-end pt-1">
-          <div className="lg:col-span-7 relative">
-            <OatSheet tone="medium" delay={0.04} className="relative z-10 p-6 sm:p-9 lg:p-10">
+          <div className="lg:col-span-7 relative min-w-0">
+            <OatSheet tone="medium" immediate className="relative z-10 p-6 sm:p-9 lg:p-10">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <div className="flex items-center gap-3">
                   <div className="relative w-10 h-10 rounded-[4px] overflow-hidden border border-white/25 bg-oat shrink-0">
@@ -215,7 +220,7 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
                 </GlowButton>
               </div>
 
-              <div className="pt-5 border-t border-white/15 grid grid-cols-3 gap-3 text-[11px] text-sand">
+              <div className="pt-5 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 text-[11px] text-sand">
                 <div className="flex items-center gap-2">
                   <Sprout className="w-4 h-4 text-peach shrink-0" aria-hidden="true" />
                   <span>Direct Origin Sourcing</span>
@@ -474,7 +479,7 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
             <ScrollDepthStage initialTiltDeg={7} initialScale={0.96}>
               <SpotlightCard
                 spotlightColor="rgba(246, 239, 226, 0.10)"
-                className="relative z-10 p-6 sm:p-8 bg-[#141C2B]/84 md:bg-[#141C2B]/70"
+                className="relative z-10 p-6 sm:p-8 bg-[#141C2B]/92 md:bg-[#141C2B]/84"
               >
               <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/20">
                 <span className="font-ui-label text-[11px] text-oat">
@@ -511,13 +516,13 @@ export function StoryLanding({ products, categories, reviews }: StoryLandingProp
                         {item.nutrient}
                       </h3>
                       <p className="text-xs text-sand">{item.product.name}</p>
-                      <p className="text-[11px] text-sand/85 mt-1">{item.note}</p>
+                      <p className="text-[11px] text-sand mt-1">{item.note}</p>
                     </div>
                   </Link>
                 ))}
               </div>
 
-              <p className="pt-4 mt-2 border-t border-white/15 text-[11px] text-sand/90">
+              <p className="pt-4 mt-2 border-t border-white/15 text-[11px] text-sand">
                 {siteConfig.disclaimers.nutritionIndicative}
               </p>
               </SpotlightCard>

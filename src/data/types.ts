@@ -49,6 +49,8 @@ export interface Product {
   allergenAdvice: string | null;
   howToUse: string[] | null;
   storage: string | null;
+  shelfLife?: string | null;
+  vegMark?: boolean;
   tags: string[];
   isFeatured?: boolean;
   isBestseller?: boolean;

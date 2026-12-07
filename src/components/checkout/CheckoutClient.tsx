@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
-import { ShoppingBag, Lock } from 'lucide-react';
+import { ShoppingBag, Lock, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { useCartStore } from '@/lib/store/cartStore';
 import { useAuth } from '@/components/auth/AuthProvider';
-import { createOrder } from '@/lib/services/productService';
+import { checkPincodeDelivery, createOrder } from '@/lib/services/productService';
 import { siteConfig } from '@/config/site';
 import { isStudioProductPhoto } from '@/lib/assets';
 import { INDIAN_STATES_AND_UTS, validateCheckoutForm } from '@/lib/validation/forms';
@@ -19,6 +19,46 @@ import { PageBackgroundSet } from '@/components/editorial/PageBackgroundSet';
 import { Doodle } from '@/components/doodles';
 import { MOTION_SPRING } from '@/lib/motion/tokens';
 import { useInteractiveCapabilities } from '@/lib/motion/useInteractiveCapabilities';
+
+interface RazorpaySuccessPayload {
+  razorpay_payment_id: string;
+  razorpay_order_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayCheckoutInstance {
+  open: () => void;
+  on: (event: string, handler: (err: unknown) => void) => void;
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayCheckoutInstance;
+  }
+}
+
+function loadRazorpayCheckoutScript(): Promise<boolean> {
+  if (typeof window === 'undefined') return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+    );
+    if (existing) {
+      existing.addEventListener('load', () => resolve(Boolean(window.Razorpay)), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 export function CheckoutClient() {
   const router = useRouter();
@@ -46,6 +86,7 @@ export function CheckoutClient() {
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [delhiCodEnabled, setDelhiCodEnabled] = useState(true);
+  const [pincodeHint, setPincodeHint] = useState<{ serviceable: boolean; message: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -70,7 +111,15 @@ export function CheckoutClient() {
   const showPrices = siteConfig.featureFlags.showPrices;
   const subtotal = getSubtotalInr();
   const shipping = getShippingFeeInr();
-  const grandTotal = getGrandTotalInr();
+  const freeThreshold = siteConfig.operations.freeShippingThresholdInr ?? 499;
+  const codHandlingFee =
+    showPrices && subtotal !== null && formData.paymentMethod === 'cod'
+      ? subtotal >= freeThreshold
+        ? siteConfig.operations.codHandlingFeeAboveThresholdInr
+        : siteConfig.operations.codHandlingFeeBelowThresholdInr
+      : 0;
+  const baseTotal = getGrandTotalInr();
+  const grandTotal = baseTotal !== null ? baseTotal + codHandlingFee : null;
 
   const validate = () => {
     const errs = validateCheckoutForm(formData);
@@ -140,11 +189,81 @@ export function CheckoutClient() {
         items: clientItems,
       });
 
+      if (order.requiresPayment && order.razorpayOrderId && order.razorpayKeyId) {
+        const loaded = await loadRazorpayCheckoutScript();
+        if (!loaded || !window.Razorpay) {
+          setSubmitError('Unable to load Razorpay payment window. Please refresh and try again.');
+          setLoading(false);
+          return;
+        }
+
+        const rzp = new window.Razorpay({
+          key: order.razorpayKeyId,
+          amount: order.amountPaise ?? undefined,
+          currency: 'INR',
+          name: siteConfig.brandName,
+          description: `Order ${order.orderId}`,
+          order_id: order.razorpayOrderId,
+          prefill: {
+            name: formData.name.trim(),
+            email: formData.email.trim(),
+            contact: formData.phone.trim(),
+          },
+          theme: {
+            color: '#DF7F25',
+          },
+          handler: async (paymentResp: RazorpaySuccessPayload) => {
+            try {
+              const verifyRes = await fetch('/api/payments/razorpay/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  orderId: order.orderId,
+                  razorpayOrderId: paymentResp.razorpay_order_id,
+                  razorpayPaymentId: paymentResp.razorpay_payment_id,
+                  razorpaySignature: paymentResp.razorpay_signature,
+                }),
+              });
+              const verifyJson = (await verifyRes.json().catch(() => ({}))) as {
+                ok?: boolean;
+                message?: string;
+              };
+              if (!verifyRes.ok || !verifyJson.ok) {
+                setSubmitError(
+                  verifyJson.message ||
+                    'Payment captured, verification pending. Check your email or contact support.'
+                );
+                setLoading(false);
+                return;
+              }
+              idempotencyKeyRef.current = null;
+              clearCart();
+              router.push(`/order-success?orderId=${encodeURIComponent(order.orderId)}`);
+            } catch {
+              setSubmitError('Unable to verify payment right now. Please contact support with your Order ID.');
+              setLoading(false);
+            }
+          },
+          modal: {
+            ondismiss: () => {
+              setSubmitError('Payment was cancelled before completion. You can retry whenever ready.');
+              setLoading(false);
+            },
+          },
+        });
+
+        rzp.on('payment.failed', () => {
+          setSubmitError('Payment failed or was declined. Please try again or use another method.');
+          setLoading(false);
+        });
+
+        rzp.open();
+        return;
+      }
+
       idempotencyKeyRef.current = null;
       clearCart();
-      const authoritTotal = order.totalInr ?? grandTotal;
-      const totalQuery = authoritTotal !== null ? `&total=${authoritTotal}` : '';
-      router.push(`/order-success?orderId=${order.orderId}${totalQuery}`);
+      router.push(`/order-success?orderId=${encodeURIComponent(order.orderId)}`);
     } catch (err) {
       idempotencyKeyRef.current = null;
       setSubmitError(
@@ -373,12 +492,28 @@ export function CheckoutClient() {
                       value={formData.pincode}
                       error={errors.pincode}
                       onChange={(e) => {
-                        setFormData({ ...formData, pincode: e.target.value.replace(/\D/g, '') });
+                        const cleanPin = e.target.value.replace(/\D/g, '');
+                        setFormData({ ...formData, pincode: cleanPin });
                         if (errors.pincode) setErrors({ ...errors, pincode: '' });
+                        if (cleanPin.length === 6) {
+                          void checkPincodeDelivery(cleanPin).then(setPincodeHint);
+                        } else {
+                          setPincodeHint(null);
+                        }
                       }}
                       placeholder="110001"
                     />
                   </div>
+                  {pincodeHint && (
+                    <p
+                      className={`text-[11px] flex items-center gap-1.5 ${
+                        pincodeHint.serviceable ? 'text-sage' : 'text-peach'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{pincodeHint.message}</span>
+                    </p>
+                  )}
                 </div>
               </OatSheet>
 
@@ -553,6 +688,20 @@ export function CheckoutClient() {
                       : `${siteConfig.currencySymbol}${shipping}`}
                   </span>
                 </div>
+                {codHandlingFee > 0 && (
+                  <div className="flex justify-between">
+                    <span>COD Handling Fee (Delhi)</span>
+                    <span className="font-semibold text-oat">
+                      {siteConfig.currencySymbol}{codHandlingFee}
+                    </span>
+                  </div>
+                )}
+                {showPrices && (
+                  <div className="flex justify-between text-[11px] text-sand">
+                    <span>Taxes (GST)</span>
+                    <span>Included in MRP</span>
+                  </div>
+                )}
               </div>
 
               <div className="pt-4 flex justify-between items-baseline tabular-nums">
@@ -562,6 +711,11 @@ export function CheckoutClient() {
                     ? `${siteConfig.currencySymbol}${grandTotal}`
                     : 'Confirmed on review'}
                 </span>
+              </div>
+
+              <div className="mt-4 pt-4 border-t border-white/15 flex items-center gap-2 text-[11px] text-sand">
+                <ShieldCheck className="w-4 h-4 text-sage shrink-0" aria-hidden="true" />
+                <span>256-bit TLS encrypted · UPI, Cards, Net Banking via Razorpay</span>
               </div>
             </OatSheet>
           </div>

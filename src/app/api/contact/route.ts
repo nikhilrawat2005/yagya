@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { sendContactNotificationEmail } from '@/lib/email/mailer';
 import {
   rateLimitExceededResponse,
   safeJsonError,
@@ -6,6 +7,7 @@ import {
 } from '@/lib/security/http';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 import { sanitizeNoSqlKeys } from '@/lib/security/sanitize';
+import { getSupabaseAdminClient } from '@/lib/supabase/config';
 import { contactPayloadSchema, zodErrorsToRecord } from '@/lib/validation/schemas';
 
 export async function POST(request: Request) {
@@ -46,8 +48,41 @@ export async function POST(request: Request) {
       });
     }
 
+    let persisted = false;
+    const supabase = getSupabaseAdminClient();
+    if (supabase) {
+      const { error: dbError } = await supabase.from('contact_messages').insert({
+        name: parsed.data.name,
+        email: parsed.data.email.toLowerCase(),
+        phone: parsed.data.phone || null,
+        subject: parsed.data.subject,
+        message: parsed.data.message,
+        ip_address: ip,
+      });
+      if (!dbError) {
+        persisted = true;
+      }
+    }
+
+    const emailed = await sendContactNotificationEmail({
+      name: parsed.data.name,
+      email: parsed.data.email,
+      phone: parsed.data.phone,
+      subject: parsed.data.subject,
+      message: parsed.data.message,
+    });
+
+    if (!persisted && !emailed) {
+      return safeJsonError(
+        503,
+        'Contact submission is temporarily unavailable. Please email info@yagyafoods.com directly.'
+      );
+    }
+
     return NextResponse.json({
       ok: true,
+      persisted,
+      emailed,
       receivedAt: new Date().toISOString(),
     });
   } catch (err) {

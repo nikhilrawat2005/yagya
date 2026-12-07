@@ -62,9 +62,11 @@ for (const filePath of srcFiles) {
 
   // Only allow dangerouslySetInnerHTML for safeJsonLdStringify(...) JSON-LD scripts
   if (/dangerouslySetInnerHTML/.test(content)) {
-    const allowed =
-      rel === 'src/app/product/[slug]/page.tsx' &&
-      /safeJsonLdStringify\(/.test(content);
+    const allowedFiles = new Set([
+      'src/app/layout.tsx',
+      'src/app/product/[slug]/page.tsx',
+    ]);
+    const allowed = allowedFiles.has(rel) && /safeJsonLdStringify\(/.test(content);
     if (!allowed) {
       fail('Unapproved dangerouslySetInnerHTML usage', rel);
     }

@@ -1,10 +1,13 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { siteConfig } from '@/config/site';
+import { sendOrderConfirmationEmail } from '@/lib/email/mailer';
 import { verifyFirebaseUserRequest } from '@/lib/firebase/verifyToken';
 import {
   computeAuthoritativeOrder,
   OrderValidationError,
 } from '@/lib/orders/serverPricing';
+import { createRazorpayOrderServerSide } from '@/lib/payments/razorpay';
 import {
   rateLimitExceededResponse,
   safeJsonError,
@@ -22,6 +25,11 @@ interface CachedOrderResponse {
   orderId: string;
   trackingNumber: string;
   totalInr: number | null;
+  status: string;
+  requiresPayment?: boolean;
+  razorpayOrderId?: string | null;
+  razorpayKeyId?: string | null;
+  amountPaise?: number | null;
   expiresAt: number;
 }
 
@@ -155,6 +163,12 @@ export async function POST(request: Request) {
             orderId: existing.orderId,
             trackingNumber: existing.trackingNumber,
             totalInr: existing.totalInr,
+            status: existing.status,
+            requiresPayment: Boolean(existing.requiresPayment),
+            razorpayOrderId: existing.razorpayOrderId ?? null,
+            razorpayKeyId: existing.razorpayKeyId ?? null,
+            amountPaise: existing.amountPaise ?? null,
+            currency: 'INR',
             idempotentReplay: true,
           },
           { status: 200 }
@@ -169,10 +183,37 @@ export async function POST(request: Request) {
       input.state
     );
 
+    const isPrepaidMethod = input.paymentMethod === 'upi' || input.paymentMethod === 'card';
+    const hasPricedPrepaidTotal =
+      isPrepaidMethod &&
+      siteConfig.featureFlags.showPrices &&
+      computed.totalInr !== null &&
+      computed.totalInr > 0;
+
+    // Never mark prepaid UPI/Card orders as 'confirmed' before Razorpay verification.
+    // When showPrices is false (enquiry mode), record as 'pending_payment' without subtracting stock.
+    const initialStatus = input.paymentMethod === 'cod' ? 'confirmed' : 'pending_payment';
+
     // Server-generated unpredictable order & tracking identifiers
     const orderId = `YAG-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     const trackingNumber = `YAG-IN-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     const createdAt = new Date().toISOString();
+
+    let razorpayOrder: { id: string; amount: number; currency: string } | null = null;
+    if (hasPricedPrepaidTotal && computed.totalInr !== null) {
+      try {
+        razorpayOrder = await createRazorpayOrderServerSide({
+          amountInr: computed.totalInr,
+          receiptId: orderId,
+        });
+      } catch (err) {
+        return safeJsonError(
+          503,
+          'Online payment gateway is not configured yet. Please try Delhi COD or contact us.',
+          err
+        );
+      }
+    }
 
     const { error } = await supabase.rpc('place_order_and_subtract_stock', {
       p_order_id: orderId,
@@ -188,7 +229,7 @@ export async function POST(request: Request) {
       p_payment_method: input.paymentMethod,
       p_items: computed.items,
       p_total_inr: computed.totalInr,
-      p_status: 'confirmed',
+      p_status: initialStatus,
       p_created_at: createdAt,
     });
 
@@ -196,12 +237,43 @@ export async function POST(request: Request) {
       return safeJsonError(500, 'Unable to place your order right now.', error);
     }
 
+    if (razorpayOrder) {
+      await supabase
+        .from('orders')
+        .update({ razorpay_order_id: razorpayOrder.id })
+        .eq('order_id', orderId);
+    }
+
+    // Send confirmation email immediately for verified Delhi COD orders (prepaid sends after capture/verify)
+    if (initialStatus === 'confirmed') {
+      void sendOrderConfirmationEmail({
+        orderId,
+        trackingNumber,
+        customerName: input.name,
+        email: input.email.toLowerCase(),
+        paymentMethod: input.paymentMethod,
+        totalInr: computed.totalInr,
+        status: initialStatus,
+        itemsSummary: computed.itemsSummary,
+      });
+    }
+
+    const razorpayKeyId =
+      process.env.RAZORPAY_KEY_ID?.trim() ||
+      process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim() ||
+      null;
+
     if (idempotencyKey) {
       const scopeKey = `${verifiedUid ?? ip}:${idempotencyKey}`;
       idemStore.set(scopeKey, {
         orderId,
         trackingNumber,
         totalInr: computed.totalInr,
+        status: initialStatus,
+        requiresPayment: Boolean(razorpayOrder),
+        razorpayOrderId: razorpayOrder?.id ?? null,
+        razorpayKeyId: razorpayOrder ? razorpayKeyId : null,
+        amountPaise: razorpayOrder?.amount ?? null,
         expiresAt: Date.now() + 5 * 60 * 1000,
       });
       if (idemStore.size > 2000) {
@@ -221,6 +293,12 @@ export async function POST(request: Request) {
         shippingFeeInr: computed.shippingFeeInr,
         codHandlingFeeInr: computed.codHandlingFeeInr,
         totalInr: computed.totalInr,
+        status: initialStatus,
+        requiresPayment: Boolean(razorpayOrder),
+        razorpayOrderId: razorpayOrder?.id ?? null,
+        razorpayKeyId: razorpayOrder ? razorpayKeyId : null,
+        amountPaise: razorpayOrder?.amount ?? null,
+        currency: 'INR',
         timestamp: createdAt,
       },
       { status: 201 }

@@ -73,17 +73,45 @@ CREATE TABLE IF NOT EXISTS public.orders (
   payment_method TEXT NOT NULL,
   items JSONB NOT NULL DEFAULT '[]'::jsonb,
   total_inr NUMERIC,
-  status TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'dispatched', 'delivered')),
+  status TEXT NOT NULL DEFAULT 'pending_payment'
+    CHECK (status IN ('pending_payment', 'confirmed', 'packed', 'dispatched', 'shipped', 'delivered', 'failed', 'cancelled')),
+  razorpay_order_id TEXT,
+  razorpay_payment_id TEXT,
+  payment_verified_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Safe idempotent migration for existing deployments
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS razorpay_order_id TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS razorpay_payment_id TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS payment_verified_at TIMESTAMPTZ;
+ALTER TABLE public.orders DROP CONSTRAINT IF EXISTS orders_status_check;
+ALTER TABLE public.orders ADD CONSTRAINT orders_status_check
+  CHECK (status IN ('pending_payment', 'confirmed', 'packed', 'dispatched', 'shipped', 'delivered', 'failed', 'cancelled'));
+
 CREATE INDEX IF NOT EXISTS idx_orders_user_id ON public.orders (user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_created_at ON public.orders (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_razorpay_order_id ON public.orders (razorpay_order_id);
+
+-- 3b. Contact & Grievance Messages Table
+CREATE TABLE IF NOT EXISTS public.contact_messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT,
+  subject TEXT NOT NULL,
+  message TEXT NOT NULL,
+  ip_address TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_contact_messages_created_at ON public.contact_messages (created_at DESC);
 
 -- 4. Enable Row-Level Security (RLS)
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.contact_messages ENABLE ROW LEVEL SECURITY;
 
 -- Public storefront read access for products; all writes & sensitive reads go through
 -- Next.js API routes using SUPABASE_SERVICE_ROLE_KEY after Firebase Auth verification.
@@ -99,6 +127,7 @@ GRANT SELECT ON TABLE public.products TO anon, authenticated;
 GRANT ALL ON TABLE public.products TO service_role;
 GRANT ALL ON TABLE public.users TO service_role;
 GRANT ALL ON TABLE public.orders TO service_role;
+GRANT ALL ON TABLE public.contact_messages TO service_role;
 
 -- 5. Atomic Order Creation & Stock Subtraction RPC
 CREATE OR REPLACE FUNCTION public.place_order_and_subtract_stock(
@@ -162,6 +191,26 @@ BEGIN
     COALESCE(p_created_at, now())
   );
 
+  -- Only subtract inventory immediately for confirmed orders (e.g. verified COD).
+  -- Prepaid orders start in 'pending_payment' and subtract stock via confirm_paid_order_and_subtract_stock.
+  IF COALESCE(p_status, 'confirmed') = 'confirmed' THEN
+    PERFORM public._subtract_stock_for_order_items(COALESCE(p_items, '[]'::jsonb));
+  END IF;
+END;
+$$;
+
+-- Shared internal helper for atomic stock subtraction (not exposed to anon/authenticated)
+CREATE OR REPLACE FUNCTION public._subtract_stock_for_order_items(p_items JSONB)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_product RECORD;
+  v_current_variants JSONB;
+  v_updated_variants JSONB;
+BEGIN
   FOR v_product IN
     SELECT DISTINCT item->>'productId' AS product_id
     FROM jsonb_array_elements(COALESCE(p_items, '[]'::jsonb)) AS item
@@ -209,6 +258,67 @@ BEGIN
 END;
 $$;
 
+-- 6. Atomic Paid Order Confirmation & Stock Subtraction RPC (idempotent)
+CREATE OR REPLACE FUNCTION public.confirm_paid_order_and_subtract_stock(
+  p_order_id TEXT,
+  p_razorpay_order_id TEXT,
+  p_razorpay_payment_id TEXT
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_order RECORD;
+BEGIN
+  SELECT order_id, status, items, razorpay_order_id
+  INTO v_order
+  FROM public.orders
+  WHERE order_id = p_order_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN FALSE;
+  END IF;
+
+  -- Already confirmed/fulfilled: idempotent success without double-subtracting stock
+  IF v_order.status IN ('confirmed', 'packed', 'dispatched', 'shipped', 'delivered') THEN
+    RETURN TRUE;
+  END IF;
+
+  IF v_order.status <> 'pending_payment' THEN
+    RETURN FALSE;
+  END IF;
+
+  IF v_order.razorpay_order_id IS NOT NULL
+     AND p_razorpay_order_id IS NOT NULL
+     AND v_order.razorpay_order_id <> p_razorpay_order_id THEN
+    RETURN FALSE;
+  END IF;
+
+  UPDATE public.orders
+  SET status = 'confirmed',
+      razorpay_order_id = COALESCE(razorpay_order_id, p_razorpay_order_id),
+      razorpay_payment_id = p_razorpay_payment_id,
+      payment_verified_at = now()
+  WHERE order_id = p_order_id;
+
+  PERFORM public._subtract_stock_for_order_items(COALESCE(v_order.items, '[]'::jsonb));
+  RETURN TRUE;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.place_order_and_subtract_stock(
+  TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB, NUMERIC, TEXT, TIMESTAMPTZ
+) FROM PUBLIC, anon, authenticated;
+
 GRANT EXECUTE ON FUNCTION public.place_order_and_subtract_stock(
   TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB, NUMERIC, TEXT, TIMESTAMPTZ
 ) TO service_role;
+
+REVOKE ALL ON FUNCTION public._subtract_stock_for_order_items(JSONB) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public._subtract_stock_for_order_items(JSONB) TO service_role;
+
+REVOKE ALL ON FUNCTION public.confirm_paid_order_and_subtract_stock(TEXT, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.confirm_paid_order_and_subtract_stock(TEXT, TEXT, TEXT) TO service_role;
