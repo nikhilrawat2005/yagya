@@ -154,7 +154,7 @@ if (fs.existsSync(gitignorePath)) {
   warn('.gitignore check', '.gitignore file missing');
 }
 
-// 7. Warn (non-blocking local dev) if .env.local still defines deprecated NEXT_PUBLIC_ADMIN_EMAILS
+// 7. Warn (non-blocking local dev) if .env.local still defines deprecated NEXT_PUBLIC_ADMIN_EMAILS or lacks SESSION_SECRET
 const envLocalPath = path.join(ROOT, '.env.local');
 if (fs.existsSync(envLocalPath)) {
   const envLocal = fs.readFileSync(envLocalPath, 'utf8');
@@ -162,6 +162,14 @@ if (fs.existsSync(envLocalPath)) {
     warn(
       'Env cleanup recommended',
       'Rename NEXT_PUBLIC_ADMIN_EMAILS -> ADMIN_EMAILS in .env.local (code no longer reads NEXT_PUBLIC_ADMIN_EMAILS).'
+    );
+  }
+  const sessionSecretMatch = envLocal.match(/^\s*SESSION_SECRET\s*=\s*(.*)$/m);
+  const sessionSecretVal = sessionSecretMatch?.[1]?.trim() ?? '';
+  if (sessionSecretVal.length < 32) {
+    warn(
+      'SESSION_SECRET missing or short in .env.local',
+      'Set SESSION_SECRET (>= 32 chars) in .env.local and production env vars so /api/auth/session works under NODE_ENV=production.'
     );
   }
 }

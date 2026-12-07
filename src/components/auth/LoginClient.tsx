@@ -386,7 +386,16 @@ export function LoginClient() {
   const nextParam = searchParams.get('next');
   const forceComplete = searchParams.get('complete') === '1';
 
-  const { user, profile, loading: authLoading, isAdmin, refreshProfile } = useAuth();
+  const {
+    user,
+    profile,
+    loading: authLoading,
+    isAdmin,
+    sessionSynced,
+    sessionError,
+    refreshProfile,
+    signOut,
+  } = useAuth();
 
   const [tab, setTab] = useState<AuthTab>('signin');
   const [showPassword, setShowPassword] = useState(false);
@@ -425,10 +434,10 @@ export function LoginClient() {
   );
 
   useEffect(() => {
-    if (authLoading || !user || needsGoogleOnboarding) return;
+    if (authLoading || !user || needsGoogleOnboarding || !sessionSynced) return;
     router.replace(getPostLoginRoute(isAdmin));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authLoading, user, needsGoogleOnboarding, isAdmin]);
+  }, [authLoading, user, needsGoogleOnboarding, isAdmin, sessionSynced]);
 
   const handleEmailSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -452,6 +461,12 @@ export function LoginClient() {
       const idToken = await cred.user.getIdToken();
       const session = await syncServerSessionCookie(idToken);
       await refreshProfile();
+      if (!session.ok) {
+        setErrorMsg(
+          session.message || 'Signed in on browser, but server session failed to initialize.'
+        );
+        return;
+      }
       router.push(getPostLoginRoute(session.isAdmin));
     } catch (err) {
       setErrorMsg(mapFirebaseAuthError(err));
@@ -505,6 +520,12 @@ export function LoginClient() {
       await refreshProfile();
       const hasPass = gUser.providerData.some((p) => p.providerId === 'password');
       if (state?.profile?.profileCompleted && hasPass) {
+        if (!session.ok) {
+          setErrorMsg(
+            session.message || 'Signed in with Google, but server session failed to initialize.'
+          );
+          return;
+        }
         router.push(getPostLoginRoute(session.isAdmin));
       }
       // Otherwise AuthProvider updates `user` and needsGoogleOnboarding shows Step 2 automatically
@@ -565,6 +586,12 @@ export function LoginClient() {
       const idToken = await cred.user.getIdToken();
       const session = await syncServerSessionCookie(idToken);
       await refreshProfile();
+      if (!session.ok) {
+        setErrorMsg(
+          session.message || 'Account created, but server session failed to initialize.'
+        );
+        return;
+      }
       router.push(getPostLoginRoute(session.isAdmin));
     } catch (err) {
       setErrorMsg(mapFirebaseAuthError(err));
@@ -672,6 +699,41 @@ export function LoginClient() {
                       </div>
                     )}
 
+                    {!authLoading && user && !needsGoogleOnboarding && !sessionSynced && (
+                      <div
+                        role="alert"
+                        className="mb-5 rounded-[6px] border border-flame/60 bg-flame/20 p-3.5 text-xs text-oat space-y-2.5"
+                      >
+                        <div className="flex items-start gap-2.5">
+                          <AlertCircle className="w-4 h-4 text-peach shrink-0 mt-0.5" aria-hidden="true" />
+                          <div>
+                            <p className="font-semibold text-peach">
+                              Signed in as {user.displayName || user.email}, but server session is inactive
+                            </p>
+                            <p className="text-sand mt-0.5">
+                              {sessionError || 'Unable to verify your server session cookie (/api/auth/session).'}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap gap-2 pl-6">
+                          <button
+                            type="button"
+                            onClick={() => void refreshProfile()}
+                            className="px-3 py-1.5 rounded-[4px] bg-flame text-navy font-ui-label text-[10px] font-semibold cursor-pointer hover:bg-flame-soft transition-colors"
+                          >
+                            Retry Session
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void signOut()}
+                            className="px-3 py-1.5 rounded-[4px] border border-white/25 text-oat font-ui-label text-[10px] cursor-pointer hover:border-peach/60 transition-colors"
+                          >
+                            Sign Out
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
                     {needsGoogleOnboarding && user ? (
                       <GoogleOnboardingForm
                         key={user.uid}
@@ -682,6 +744,12 @@ export function LoginClient() {
                           const idToken = await user.getIdToken();
                           const session = await syncServerSessionCookie(idToken);
                           await refreshProfile();
+                          if (!session.ok) {
+                            setErrorMsg(
+                              session.message || 'Profile saved, but server session failed to initialize.'
+                            );
+                            return;
+                          }
                           router.push(getPostLoginRoute(session.isAdmin));
                         }}
                       />

@@ -41,28 +41,32 @@ export async function POST(request: Request) {
     return safeJsonError(verified.status, verified.message);
   }
 
-  const role = getUserRole(verified.email);
-  const signedToken = await signSessionToken({
-    uid: verified.uid,
-    email: verified.email,
-    role,
-  });
+  try {
+    const role = getUserRole(verified.email);
+    const signedToken = await signSessionToken({
+      uid: verified.uid,
+      email: verified.email,
+      role,
+    });
 
-  const res = NextResponse.json({
-    ok: true,
-    role,
-    isAdmin: isAdminEmail(verified.email),
-  });
+    const res = NextResponse.json({
+      ok: true,
+      role,
+      isAdmin: isAdminEmail(verified.email),
+    });
 
-  res.cookies.set(SESSION_COOKIE_NAME, signedToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: SESSION_TTL_SECONDS,
-  });
+    res.cookies.set(SESSION_COOKIE_NAME, signedToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: SESSION_TTL_SECONDS,
+    });
 
-  return res;
+    return res;
+  } catch (err) {
+    return safeJsonError(500, 'Unable to initialize session right now.', err);
+  }
 }
 
 export async function DELETE(request: Request) {

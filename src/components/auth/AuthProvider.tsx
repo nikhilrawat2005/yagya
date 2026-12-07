@@ -27,6 +27,8 @@ interface AuthContextValue {
   loading: boolean;
   configured: boolean;
   isAdmin: boolean;
+  sessionSynced: boolean;
+  sessionError: string | null;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -37,6 +39,8 @@ const AuthContext = createContext<AuthContextValue>({
   loading: true,
   configured: isFirebaseConfigured,
   isAdmin: false,
+  sessionSynced: false,
+  sessionError: null,
   refreshProfile: async () => {},
   signOut: async () => {},
 });
@@ -45,26 +49,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [sessionSynced, setSessionSynced] = useState<boolean>(false);
+  const [sessionError, setSessionError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
 
   const loadProfile = useCallback(async (firebaseUser: User | null) => {
     if (!firebaseUser) {
       setProfile(null);
       setIsAdmin(false);
+      setSessionSynced(false);
+      setSessionError(null);
       return;
     }
     try {
       const idToken = await firebaseUser.getIdToken();
-      const [sessionState] = await Promise.all([
+      const [sessionState, sessionSync] = await Promise.all([
         fetchUserSessionState(idToken),
-        syncServerSessionCookie(idToken).catch(() => ({ isAdmin: false, role: 'customer' as const })),
+        syncServerSessionCookie(idToken),
       ]);
       setProfile(sessionState.profile);
-      setIsAdmin(sessionState.isAdmin);
+      setIsAdmin(sessionState.isAdmin || sessionSync.isAdmin);
+      setSessionSynced(sessionSync.ok);
+      setSessionError(sessionSync.ok ? null : sessionSync.message || 'Unable to establish server session.');
     } catch {
       // Gracefully keep auth session even if Supabase DB schema is not initialized yet
       setProfile(null);
       setIsAdmin(false);
+      setSessionSynced(false);
+      setSessionError('Unable to verify server session.');
     }
   }, []);
 
@@ -100,6 +112,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setProfile(null);
     setIsAdmin(false);
+    setSessionSynced(false);
+    setSessionError(null);
   }, []);
 
   const value = useMemo<AuthContextValue>(
@@ -109,10 +123,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loading,
       configured: isFirebaseConfigured,
       isAdmin,
+      sessionSynced,
+      sessionError,
       refreshProfile,
       signOut,
     }),
-    [user, profile, loading, isAdmin, refreshProfile, signOut]
+    [user, profile, loading, isAdmin, sessionSynced, sessionError, refreshProfile, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

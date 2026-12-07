@@ -29,27 +29,87 @@ export interface UserSessionState {
   role: UserRole;
 }
 
+export type SessionSyncResult = {
+  ok: boolean;
+  isAdmin: boolean;
+  role: UserRole;
+  message?: string;
+};
+
+let lastSyncedIdToken: string | null = null;
+let lastSyncedSessionResult: SessionSyncResult | null = null;
+let inFlightSessionSync: {
+  idToken: string;
+  promise: Promise<SessionSyncResult>;
+} | null = null;
+
 export async function syncServerSessionCookie(
   idToken: string
-): Promise<{ isAdmin: boolean; role: UserRole }> {
-  const res = await fetch('/api/auth/session', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${idToken}`,
-    },
-    cache: 'no-store',
-  });
-  if (!res.ok) {
-    return { isAdmin: false, role: 'customer' };
+): Promise<SessionSyncResult> {
+  if (lastSyncedIdToken === idToken && lastSyncedSessionResult?.ok) {
+    return lastSyncedSessionResult;
   }
-  const data = (await res.json()) as { isAdmin?: boolean; role?: UserRole };
-  return {
-    isAdmin: Boolean(data.isAdmin),
-    role: data.role === 'admin' ? 'admin' : 'customer',
-  };
+  if (inFlightSessionSync && inFlightSessionSync.idToken === idToken) {
+    return inFlightSessionSync.promise;
+  }
+
+  const promise = (async (): Promise<SessionSyncResult> => {
+    try {
+      const res = await fetch('/api/auth/session', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+        },
+        cache: 'no-store',
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        isAdmin?: boolean;
+        role?: UserRole;
+        message?: string;
+      };
+      if (!res.ok) {
+        return {
+          ok: false,
+          isAdmin: false,
+          role: 'customer',
+          message:
+            data.message ||
+            `Server session sync failed (${res.status}).`,
+        };
+      }
+      const result: SessionSyncResult = {
+        ok: true,
+        isAdmin: Boolean(data.isAdmin),
+        role: data.role === 'admin' ? 'admin' : 'customer',
+      };
+      lastSyncedIdToken = idToken;
+      lastSyncedSessionResult = result;
+      return result;
+    } catch {
+      return {
+        ok: false,
+        isAdmin: false,
+        role: 'customer',
+        message: 'Unable to reach session service.',
+      };
+    }
+  })();
+
+  inFlightSessionSync = { idToken, promise };
+  try {
+    return await promise;
+  } finally {
+    if (inFlightSessionSync?.promise === promise) {
+      inFlightSessionSync = null;
+    }
+  }
 }
 
 export async function clearServerSessionCookie(): Promise<void> {
+  lastSyncedIdToken = null;
+  lastSyncedSessionResult = null;
+  inFlightSessionSync = null;
   await fetch('/api/auth/session', {
     method: 'DELETE',
     cache: 'no-store',

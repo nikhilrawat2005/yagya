@@ -87,7 +87,9 @@ export async function verifyFirebaseIdToken(idToken: string): Promise<VerifiedUs
       email: user.email.toLowerCase(),
       emailVerified: Boolean(user.emailVerified),
     };
-  } catch {
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown network error';
+    console.error('[verifyFirebaseIdToken] Identity Toolkit request failed:', message);
     return {
       ok: false,
       status: 500,
